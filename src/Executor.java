@@ -1,6 +1,5 @@
 public class Executor {
     private Account account;
-    private String command;
 
     public Executor(Account account) {
         this.account = account;
@@ -8,77 +7,110 @@ public class Executor {
 
     public void init() {
         System.out.println("=== ORDER DOMAIN CLI v0.1 ===");
-        System.out.printf("Account created: ID %d | Holder: %s | Balance: $%.2f\n",
-                Account.getAccountId(), account.getHolderName(), account.getCashBalance());
+        System.out.printf("Account created: ID %d | Holder: %s | Balance: $0.00%n",
+                account.getAccountId(), account.getHolderName());
         System.out.println("Type 'HELP' for available commands.");
     }
 
-    public String getCommand() {
-        return command;
-    }
+    public boolean dispatchCommand(String line) {
+        if (line == null || line.isBlank()) {
+            return false;
+        }
 
-    public void setCommand(String command) {
-        this.command = command;
-    }
-
-    public void dispatchCommand() {
-        String[] commandsList = command.split(" ");
+        String[] commandsList = line.split("\\s+");
         String action = commandsList[0];
 
+        try {
+            switch (action) {
+                case "DEPOSIT" -> {
+                    double amount = Double.parseDouble(commandsList[1]);
+                    if (account.deposit(amount)) {
+                        System.out.printf("SUCCESS: Deposited $%.2f. New Available Balance: $%.2f%n",
+                                amount, account.getCashBalance());
+                    }
+                }
+                case "BALANCE" -> printBalance();
+                case "CREATE_ORDER" -> {
+                    String symbol = commandsList[1];
+                    String side = commandsList[2];
+                    int qty = Integer.parseInt(commandsList[3]);
+                    double price = Double.parseDouble(commandsList[4]);
+
+                    Order order = account.createOrder(symbol, side, qty, price);
+                    if (order != null) {
+                        System.out.printf("SUCCESS: Order #%d Created [%s %d %s @ $%.2f] | Reserved: $%.2f%n",
+                                order.orderId(), order.side(), order.quantity(),
+                                order.symbol(), order.price(), account.getReservedBalance());
+                    }
+                }
+                case "CANCEL_ORDER" -> {
+                    long orderId = Long.parseLong(commandsList[1]);
+                    Order order = account.cancelOrder(orderId);
+                    if (order == null) {
+                        System.out.println("ERROR: Order not found or not PENDING.");
+                    } else {
+                        double refund = order.side().equals("BUY") ? order.quantity() * order.price() : 0;
+                        System.out.printf("SUCCESS: Order #%d CANCELLED. $%.2f refunded to Available Balance.%n",
+                                order.orderId(), refund);
+                    }
+                }
+                case "STATUS" -> {
+                    printBalance();
+                    Order order = account.getCurrentOrder();
+                    if (order == null) {
+                        System.out.println("No order on this account.");
+                    } else {
+                        System.out.printf("Order #%d [%s %d %s @ $%.2f] | Status: %s%n",
+                                order.orderId(), order.side(), order.quantity(),
+                                order.symbol(), order.price(), order.status());
+                    }
+                }
+                case "HELP" -> showCommandMenu();
+                case "EXIT" -> {
+                    System.out.println("Shutting down Order Domain CLI. Goodbye!");
+                    return true;
+                }
+                default -> System.out.println("ERROR: Unknown command. Type 'HELP' for available commands.");
+            }
+        } catch (NumberFormatException e) {
+            System.out.println("ERROR: Quantity and Price must be valid numbers.");
+        } catch (ArrayIndexOutOfBoundsException e) {
+            printUsage(action);
+        }
+
+        return false;
+    }
+
+    private void printBalance() {
+        double total = account.getCashBalance() + account.getReservedBalance();
+        System.out.printf(
+                "Account #%d [%s] | Available: $%.2f | Reserved: $%.2f | Total: $%.2f%n",
+                account.getAccountId(),
+                account.getHolderName(),
+                account.getCashBalance(),
+                account.getReservedBalance(),
+                total
+        );
+    }
+
+    private void printUsage(String action) {
         switch (action) {
-            case "DEPOSIT" -> {
-                double amount = Double.parseDouble(commandsList[1]);
-
-                if (account.deposit(amount)) {
-                    System.out.printf("SUCCESS: Deposited $%.2f. New Available Balance: $%.2f%n",
-                            amount, account.getCashBalance());
-                }
-            }
-            case "BALANCE" -> {
-                double total = account.getCashBalance() + account.getReservedBalance();
-                System.out.printf(
-                        "Account #%d [%s] | Available: $%.2f | Reserved: $%.2f | Total: $%.2f%n",
-                        Account.getAccountId(),
-                        account.getHolderName(),
-                        account.getCashBalance(),
-                        account.getReservedBalance(),
-                        total
-                );
-            }
-            case "CREATE_ORDER" -> {
-                String symbol = commandsList[1];
-                String side = commandsList[2];
-                int qty = Integer.parseInt(commandsList[3]);
-                double price = Double.parseDouble(commandsList[4]);
-
-                Order order = account.createOrder(symbol, side, qty, price);
-
-                if (order != null) {
-                    System.out.printf("SUCCESS: Order #%d Created [%s %d %s @ $%.2f] | Reserved: $%.2f%n",
-                            order.orderId(), order.side(), order.quantity(),
-                            order.symbol(), order.price(), account.getReservedBalance());
-                }
-            }
-            case "HELP" -> {
-                showCommandMenu();
-            }
-            case "EXIT" -> exitTerminal();
+            case "DEPOSIT" -> System.out.println("Usage: DEPOSIT <amount>");
+            case "CREATE_ORDER" -> System.out.println("Usage: CREATE_ORDER <symbol> <side> <qty> <price>");
+            case "CANCEL_ORDER" -> System.out.println("Usage: CANCEL_ORDER <orderId>");
+            default -> System.out.println("ERROR: Missing arguments. Type 'HELP' for available commands.");
         }
     }
 
     private void showCommandMenu() {
         System.out.println("""
                 Available commands:
-                • DEPOSIT <amount>
-                • BALANCE
-                • CREATE_ORDER <symbol> <side> <qty> <price>
-                • CANCEL_ORDER <orderId>
-                • STATUS
-                • HELP
-                • EXIT""");
-    }
-
-    private void exitTerminal() {
-        System.out.println("Shutting down Order Domain CLI. Goodbye!");
+                DEPOSIT <amount>
+                BALANCE
+                CREATE_ORDER <symbol> <side> <qty> <price>
+                CANCEL_ORDER <orderId>
+                STATUS
+                HELP
+                EXIT""");
     }
 }

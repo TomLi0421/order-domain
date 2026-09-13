@@ -1,17 +1,17 @@
-import java.util.Objects;
 import java.util.Scanner;
 
 public class Main {
-    static void main(String[] args) {
+    public static void main(String[] args) {
         Account account = new Account("Alice");
         Executor executor = new Executor(account);
         executor.init();
 
         Scanner scanner = new Scanner(System.in);
-        while (!Objects.equals(executor.getCommand(), "EXIT")) {
+        boolean exit = false;
+        while (!exit) {
             System.out.print("> ");
-            executor.setCommand(scanner.nextLine().trim().toUpperCase());
-            executor.dispatchCommand();
+            String line = scanner.nextLine().trim().toUpperCase();
+            exit = executor.dispatchCommand(line);
         }
     }
 }
