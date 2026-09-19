@@ -1,3 +1,9 @@
+package com.orderdomain.cli;
+
+import com.orderdomain.enums.OrderSide;
+import com.orderdomain.model.Account;
+import com.orderdomain.model.Order;
+
 public class Executor {
     private Account account;
 
@@ -7,7 +13,7 @@ public class Executor {
 
     public void init() {
         System.out.println("=== ORDER DOMAIN CLI v0.1 ===");
-        System.out.printf("Account created: ID %d | Holder: %s | Balance: $0.00%n",
+        System.out.printf("com.orderdomain.model.Account created: ID %d | Holder: %s | Balance: $0.00%n",
                 account.getAccountId(), account.getHolderName());
         System.out.println("Type 'HELP' for available commands.");
     }
@@ -32,13 +38,19 @@ public class Executor {
                 case "BALANCE" -> printBalance();
                 case "CREATE_ORDER" -> {
                     String symbol = commandsList[1];
-                    String side = commandsList[2];
+                    OrderSide side = OrderSide.parseOrderSide(commandsList[2]);
+
+                    if(side == null) {
+                        System.out.println("ERROR: Side must be BUY or SELL.");
+                        return false;
+                    }
+
                     int qty = Integer.parseInt(commandsList[3]);
                     double price = Double.parseDouble(commandsList[4]);
 
                     Order order = account.createOrder(symbol, side, qty, price);
                     if (order != null) {
-                        System.out.printf("SUCCESS: Order #%d Created [%s %d %s @ $%.2f] | Reserved: $%.2f%n",
+                        System.out.printf("SUCCESS: com.orderdomain.model.Order #%d Created [%s %d %s @ $%.2f] | Reserved: $%.2f%n",
                                 order.orderId(), order.side(), order.quantity(),
                                 order.symbol(), order.price(), account.getReservedBalance());
                     }
@@ -47,10 +59,10 @@ public class Executor {
                     long orderId = Long.parseLong(commandsList[1]);
                     Order order = account.cancelOrder(orderId);
                     if (order == null) {
-                        System.out.println("ERROR: Order not found or not PENDING.");
+                        System.out.println("ERROR: com.orderdomain.model.Order not found or not PENDING.");
                     } else {
-                        double refund = order.side().equals("BUY") ? order.quantity() * order.price() : 0;
-                        System.out.printf("SUCCESS: Order #%d CANCELLED. $%.2f refunded to Available Balance.%n",
+                        double refund = order.side().equals(OrderSide.BUY) ? order.quantity() * order.price() : 0;
+                        System.out.printf("SUCCESS: com.orderdomain.model.Order #%d CANCELLED. $%.2f refunded to Available Balance.%n",
                                 order.orderId(), refund);
                     }
                 }
@@ -60,14 +72,14 @@ public class Executor {
                     if (order == null) {
                         System.out.println("No order on this account.");
                     } else {
-                        System.out.printf("Order #%d [%s %d %s @ $%.2f] | Status: %s%n",
+                        System.out.printf("com.orderdomain.model.Order #%d [%s %d %s @ $%.2f] | Status: %s%n",
                                 order.orderId(), order.side(), order.quantity(),
                                 order.symbol(), order.price(), order.status());
                     }
                 }
                 case "HELP" -> showCommandMenu();
                 case "EXIT" -> {
-                    System.out.println("Shutting down Order Domain CLI. Goodbye!");
+                    System.out.println("Shutting down com.orderdomain.model.Order Domain CLI. Goodbye!");
                     return true;
                 }
                 default -> System.out.println("ERROR: Unknown command. Type 'HELP' for available commands.");
@@ -84,7 +96,7 @@ public class Executor {
     private void printBalance() {
         double total = account.getCashBalance() + account.getReservedBalance();
         System.out.printf(
-                "Account #%d [%s] | Available: $%.2f | Reserved: $%.2f | Total: $%.2f%n",
+                "com.orderdomain.model.Account #%d [%s] | Available: $%.2f | Reserved: $%.2f | Total: $%.2f%n",
                 account.getAccountId(),
                 account.getHolderName(),
                 account.getCashBalance(),
