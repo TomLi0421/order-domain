@@ -4,6 +4,8 @@ import com.orderdomain.enums.OrderSide;
 import com.orderdomain.model.Account;
 import com.orderdomain.model.Order;
 
+import java.util.Map;
+
 public class Executor {
     private Account account;
 
@@ -68,13 +70,16 @@ public class Executor {
                 }
                 case "STATUS" -> {
                     printBalance();
-                    Order order = account.getCurrentOrder();
-                    if (order == null) {
+                    Map<Long, Order> orders = account.getOrders();
+
+                    if (orders.isEmpty()) {
                         System.out.println("No order on this account.");
                     } else {
-                        System.out.printf("com.orderdomain.model.Order #%d [%s %d %s @ $%.2f] | Status: %s%n",
-                                order.orderId(), order.side(), order.quantity(),
-                                order.symbol(), order.price(), order.status());
+                        for (Order order: orders.values()) {
+                            System.out.printf("com.orderdomain.model.Order #%d [%s %d %s @ $%.2f] | Status: %s%n",
+                                    order.orderId(), order.side(), order.quantity(),
+                                    order.symbol(), order.price(), order.status());
+                        }
                     }
                 }
                 case "HELP" -> showCommandMenu();

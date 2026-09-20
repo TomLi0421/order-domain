@@ -3,12 +3,16 @@ package com.orderdomain.model;
 import com.orderdomain.enums.OrderSide;
 import com.orderdomain.enums.OrderStatus;
 
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+
 public class Account {
     private long accountId;
     private String holderName;
     private double cashBalance;
     private double reservedBalance;
-    private Order currentOrder;
+    private final Map<Long, Order> orders = new HashMap<>();
 
     private static long nextAccountId = 1000;
 
@@ -33,8 +37,8 @@ public class Account {
         return reservedBalance;
     }
 
-    public Order getCurrentOrder() {
-        return currentOrder;
+    public Map<Long, Order> getOrders() {
+        return Collections.unmodifiableMap(orders);
     }
 
     public boolean deposit(double amount) {
@@ -95,11 +99,6 @@ public class Account {
     }
 
     public Order createOrder(String symbol, OrderSide side, int qty, double price) {
-        if (currentOrder != null && currentOrder.status().equals(OrderStatus.PENDING)) {
-            System.out.println("ERROR: Active order exists. Cancel or fill it before creating another.");
-            return null;
-        }
-
         if (qty <= 0 || price <= 0) {
             System.out.println("ERROR: Quantity and Price must be greater than zero.");
             return null;
@@ -117,22 +116,22 @@ public class Account {
             }
         }
 
-        currentOrder = new Order(accountId, symbol, side, qty, price);
-        return currentOrder;
+        Order order = new Order(accountId, symbol, side, qty, price);
+        orders.put(order.orderId(), order);
+        return order;
     }
 
     public Order cancelOrder(long orderId) {
-        if (currentOrder == null || currentOrder.orderId() != orderId || !currentOrder.status().equals(OrderStatus.PENDING)) {
-            return null;
+        Order order = orders.get(orderId);
+        if (order == null || !order.status().equals(OrderStatus.PENDING)) return null;
+
+        orders.put(orderId, new Order(orderId, accountId, order.symbol(), order.side(),
+                order.quantity(), order.price(), OrderStatus.CANCELLED));
+
+        if (order.side().equals(OrderSide.BUY)) {
+            releaseFunds(order.quantity() * order.price());
         }
 
-        currentOrder = new Order(orderId, accountId, currentOrder.symbol(), currentOrder.side(),
-                currentOrder.quantity(), currentOrder.price(), OrderStatus.CANCELLED);
-
-        if (currentOrder.side().equals(OrderSide.BUY)) {
-            releaseFunds(currentOrder.quantity() * currentOrder.price());
-        }
-
-        return currentOrder;
+        return orders.get(orderId);
     }
 }
