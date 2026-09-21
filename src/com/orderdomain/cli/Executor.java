@@ -57,6 +57,20 @@ public class Executor {
                                 order.symbol(), order.price(), account.getReservedBalance());
                     }
                 }
+                case "FILL_ORDER" -> {
+                    long orderId = Long.parseLong(commandsList[1]);
+                    Order order = account.fillOrder(orderId);
+
+                    if (order == null) {
+                        System.out.println("ERROR: com.orderdomain.model.Order not found or not PENDING.");
+                    } else if (order.side().equals(OrderSide.BUY)) {
+                        double settle = order.quantity() * order.price();
+                        System.out.printf("SUCCESS: com.orderdomain.model.Order #%d FILLED. $%.2f deduct from Reserved Balance.%n",
+                                order.orderId(), settle);
+                    } else if (order.side().equals(OrderSide.SELL)) {
+                        System.out.printf("SUCCESS: com.orderdomain.model.Order #%d FILLED.%n", order.orderId());
+                    }
+                }
                 case "CANCEL_ORDER" -> {
                     long orderId = Long.parseLong(commandsList[1]);
                     Order order = account.cancelOrder(orderId);
@@ -114,6 +128,7 @@ public class Executor {
         switch (action) {
             case "DEPOSIT" -> System.out.println("Usage: DEPOSIT <amount>");
             case "CREATE_ORDER" -> System.out.println("Usage: CREATE_ORDER <symbol> <side> <qty> <price>");
+            case "FILL_ORDER" -> System.out.println("Usage: FILL_ORDER <orderId>");
             case "CANCEL_ORDER" -> System.out.println("Usage: CANCEL_ORDER <orderId>");
             default -> System.out.println("ERROR: Missing arguments. Type 'HELP' for available commands.");
         }
@@ -125,6 +140,7 @@ public class Executor {
                 DEPOSIT <amount>
                 BALANCE
                 CREATE_ORDER <symbol> <side> <qty> <price>
+                FILL_ORDER <orderId>
                 CANCEL_ORDER <orderId>
                 STATUS
                 HELP

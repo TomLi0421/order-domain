@@ -121,6 +121,21 @@ public class Account {
         return order;
     }
 
+    public Order fillOrder(long orderId) {
+        Order order = orders.get(orderId);
+        if (order == null || !order.status().equals(OrderStatus.PENDING)) return null;
+
+        orders.put(orderId, new Order(orderId, accountId, order.symbol(), order.side(),
+                order.quantity(), order.price(), OrderStatus.FILLED));
+
+        double amount = order.quantity() * order.price();
+        if (order.side().equals(OrderSide.BUY)) {
+            deductReserved(amount);
+        }
+
+        return orders.get(orderId);
+    }
+
     public Order cancelOrder(long orderId) {
         Order order = orders.get(orderId);
         if (order == null || !order.status().equals(OrderStatus.PENDING)) return null;
