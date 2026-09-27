@@ -7,9 +7,11 @@ Single-account Java CLI for a paper order domain. One account, many orders. This
 Java 17+ (or any JDK that compiles this source). From the repo root:
 
 ```bash
-javac -d out/production/order-domain-cli $(find src -name '*.java')
+javac -d out/production/order-domain-cli $(find src -name '*.java' ! -name '*Test.java')
 java -cp out/production/order-domain-cli com.orderdomain.Main
 ```
+
+`*Test.java` is left out of that compile. `AccountTest` imports JUnit, so compiling every file under `src/` fails unless JUnit is on the classpath.
 
 The session starts with one account (`Alice`). Type `HELP` for commands. Input is case-insensitive.
 
@@ -50,14 +52,17 @@ STATUS
 src/com/orderdomain/
 ├── Main.java
 ├── cli/Executor.java
+├── enums/OrderSide.java      (BUY, SELL)
+├── enums/OrderStatus.java    (PENDING, FILLED, CANCELLED)
 ├── model/Account.java
+├── model/AccountTest.java    (JUnit; not part of the CLI)
 ├── model/Order.java          (record)
-└── enums/OrderSide.java      (BUY, SELL)
-    └── OrderStatus.java      (PENDING, FILLED, CANCELLED)
+├── model/Trade.java          (record; not used by the CLI yet)
+└── service/OrderBook.java    (not used by the CLI yet)
 ```
 
 Orders live in `Map<Long, Order>` on the account.
 
 ## Not in this phase
 
-Multiple accounts, portfolio / short-sell checks, LIMIT vs MARKET, partial fills, matching / order book, persistence, REST, or UI.
+Multiple accounts, portfolio / short-sell checks, LIMIT vs MARKET, partial fills, matching, persistence, REST, or UI. `Trade` and `OrderBook` are only type stubs; the CLI does not call them.

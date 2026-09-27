@@ -3,9 +3,7 @@ package com.orderdomain.model;
 import com.orderdomain.enums.OrderSide;
 import com.orderdomain.enums.OrderStatus;
 
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 
 public class Account {
     private long accountId;
