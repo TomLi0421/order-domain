@@ -20,6 +20,14 @@ public class OrderBook {
         this.asks = new TreeMap<>();
     }
 
+    public TreeMap<Double, Queue<Long>> getBids() {
+        return bids;
+    }
+
+    public TreeMap<Double, Queue<Long>> getAsks() {
+        return asks;
+    }
+
     @Override
     public String toString() {
         StringBuilder out = new StringBuilder();
@@ -51,5 +59,21 @@ public class OrderBook {
                 order.orderId(), order.symbol(), order.side(), order.price());
     }
 
+    public void dequeueOrder(Order order) {
+        TreeMap<Double, Queue<Long>> book = order.side().equals(OrderSide.BUY) ? bids : asks;
+        Queue<Long> orderQueue = book.get(order.price());
 
+        if (!orderQueue.contains(order.orderId())) {
+            System.out.printf("ERROR: Order #%d is not on the %s %s book @ $%.2f%n",
+                    order.orderId(), order.symbol(), order.side(), order.price());
+            return;
+        }
+
+        orderQueue.remove(order.orderId());
+        if (orderQueue.isEmpty()) {
+            book.remove(order.price());
+            System.out.printf("SUCCESS: Price $%.2f removed from the %s %s book.%n",
+                    order.price(), order.symbol(), order.side());
+        }
+    }
 }

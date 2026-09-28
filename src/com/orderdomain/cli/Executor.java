@@ -47,10 +47,7 @@ public class Executor {
                         return false;
                     }
 
-                    selectedAccountId = accountId;
-                    Account account = accountMap.get(accountId);
-                    System.out.printf("SUCCESS: Switched to com.orderdomain.model.Account #%d [%s]%n",
-                            account.getAccountId(), account.getHolderName());
+                    switchAccount(accountId);
                 }
                 case "DEPOSIT" -> {
                     double amount = Double.parseDouble(commandsList[1]);
@@ -118,11 +115,24 @@ public class Executor {
 
                     if (order == null) {
                         System.out.println("ERROR: com.orderdomain.model.Order not found or not PENDING.");
-                    } else {
-                        double refund = order.side().equals(OrderSide.BUY) ? order.quantity() * order.price() : 0;
-                        System.out.printf("SUCCESS: com.orderdomain.model.Order #%d CANCELLED. $%.2f refunded to Available Balance.%n",
-                                order.orderId(), refund);
+                        return false;
+                    } else  if (!orderBookMap.containsKey(order.symbol())) {
+                        System.out.printf("ERROR: No order book for %s.%n", order.symbol());
+                        return false;
                     }
+
+                    double refund = order.side().equals(OrderSide.BUY) ? order.quantity() * order.price() : 0;
+                    System.out.printf("SUCCESS: com.orderdomain.model.Order #%d CANCELLED. $%.2f refunded to Available Balance.%n",
+                            order.orderId(), refund);
+
+                    OrderBook orderBook = orderBookMap.get(order.symbol());
+                    orderBook.dequeueOrder(order);
+
+                    if (orderBook.getBids().isEmpty() && orderBook.getAsks().isEmpty())
+                        orderBookMap.remove(order.symbol());
+                }
+                case "MATCH_ORDERS" -> {
+
                 }
                 case "STATUS" -> {
                     printBalance();
@@ -187,6 +197,7 @@ public class Executor {
             case "CREATE_ORDER" -> System.out.println("Usage: CREATE_ORDER <symbol> <side> <qty> <price>");
             case "FILL_ORDER" -> System.out.println("Usage: FILL_ORDER <orderId>");
             case "CANCEL_ORDER" -> System.out.println("Usage: CANCEL_ORDER <orderId>");
+            case "MATCH_ORDERS" -> System.out.println("Usage: MATCH_ORDERS <symbol>");
             case "SHOW_BOOK" -> System.out.println("Usage: SHOW_BOOK <symbol>");
             default -> System.out.println("ERROR: Missing arguments. Type 'HELP' for available commands.");
         }
@@ -201,9 +212,17 @@ public class Executor {
                 CREATE_ORDER <symbol> <side> <qty> <price>
                 FILL_ORDER <orderId>
                 CANCEL_ORDER <orderId>
+                MATCH_ORDERS <symbol>
                 STATUS
                 SHOW_BOOK <symbol>
                 HELP
                 EXIT""");
+    }
+
+    private void switchAccount(Long accountId) {
+        selectedAccountId = accountId;
+        Account account = accountMap.get(accountId);
+        System.out.printf("SUCCESS: Switched to com.orderdomain.model.Account #%d [%s]%n",
+                account.getAccountId(), account.getHolderName());
     }
 }
