@@ -14,9 +14,9 @@ public class Executor {
     private long selectedAccountId;
     private Map<String, OrderBook> orderBookMap;
 
-    public Executor(Map<Long, Account> accountMap, long selectedAccountId) {
+    public Executor(Map<Long, Account> accountMap) {
         this.accountMap = accountMap;
-        this.selectedAccountId = selectedAccountId;
+        this.selectedAccountId = -1;
         this.orderBookMap = new HashMap<>();
     }
 
@@ -57,8 +57,8 @@ public class Executor {
                     Account account = accountMap.get(selectedAccountId);
 
                     if (account.deposit(amount)) {
-                        System.out.printf("SUCCESS: Deposited $%.2f. New Available Balance: $%.2f%n",
-                                amount, account.getCashBalance());
+                        System.out.printf("SUCCESS: %s's account deposited $%.2f. New Available Balance: $%.2f%n",
+                                account.getHolderName(), amount, account.getCashBalance());
                     }
                 }
                 case "BALANCE" -> printBalance();
@@ -81,6 +81,17 @@ public class Executor {
                         System.out.printf("SUCCESS: com.orderdomain.model.Order #%d Created [%s %d %s @ $%.2f] | Reserved: $%.2f%n",
                                 order.orderId(), order.side(), order.quantity(),
                                 order.symbol(), order.price(), account.getReservedBalance());
+                    }
+
+                    if (orderBookMap.containsKey(order.symbol())) {
+                        // Order book exist
+                        OrderBook orderBook = orderBookMap.get(order.symbol());
+                        orderBook.enqueueOrder(order);
+
+                    } else {
+                        OrderBook orderBook = new OrderBook(order.symbol());
+                        orderBook.enqueueOrder(order);
+                        orderBookMap.put(order.symbol(), orderBook);
                     }
                 }
                 case "FILL_ORDER" -> {
@@ -129,6 +140,17 @@ public class Executor {
                         }
                     }
                 }
+                case "SHOW_BOOK" -> {
+                    String symbol = commandsList[1];
+
+                    if (!orderBookMap.containsKey(symbol)) {
+                        System.out.printf("ERROR: No order book for %s.%n", symbol);
+                        return false;
+                    }
+
+                    OrderBook orderBook = orderBookMap.get(symbol);
+                    System.out.println(orderBook.toString());
+                }
                 case "HELP" -> showCommandMenu();
                 case "EXIT" -> {
                     System.out.println("Shutting down com.orderdomain.model.Order Domain CLI. Goodbye!");
@@ -165,6 +187,7 @@ public class Executor {
             case "CREATE_ORDER" -> System.out.println("Usage: CREATE_ORDER <symbol> <side> <qty> <price>");
             case "FILL_ORDER" -> System.out.println("Usage: FILL_ORDER <orderId>");
             case "CANCEL_ORDER" -> System.out.println("Usage: CANCEL_ORDER <orderId>");
+            case "SHOW_BOOK" -> System.out.println("Usage: SHOW_BOOK <symbol>");
             default -> System.out.println("ERROR: Missing arguments. Type 'HELP' for available commands.");
         }
     }
@@ -179,6 +202,7 @@ public class Executor {
                 FILL_ORDER <orderId>
                 CANCEL_ORDER <orderId>
                 STATUS
+                SHOW_BOOK <symbol>
                 HELP
                 EXIT""");
     }

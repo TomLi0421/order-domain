@@ -18,8 +18,7 @@ public class Main {
         accountMap.put(aliceAccount.getAccountId(), aliceAccount);
         accountMap.put(bobAccount.getAccountId(), bobAccount);
 
-        // Default use buyer account
-        Executor executor = new Executor(accountMap, aliceAccount.getAccountId());
+        Executor executor = new Executor(accountMap);
         executor.init();
 
         Scanner scanner = new Scanner(System.in);
