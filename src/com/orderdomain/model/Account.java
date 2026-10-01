@@ -118,15 +118,7 @@ public class Account {
         return order;
     }
 
-    public Order fillOrder(long orderId) {
-        Order order = orders.get(orderId);
-        if (order == null || !order.status().equals(OrderStatus.PENDING)) return null;
-
-        double amount = order.quantity() * order.price();
-        return fillOrder(order, amount);
-    }
-
-    public Order fillOrder(Order order, double settleAmount) {
+    public void fillOrder(Order order, double settleAmount) {
         orders.put(order.orderId(), new Order(order.orderId(), accountId, order.symbol(), order.side(),
                 order.quantity(), order.price(), OrderStatus.FILLED, System.currentTimeMillis()));
 
@@ -143,7 +135,7 @@ public class Account {
             cashBalance += settleAmount;
         }
 
-        return orders.get(order.orderId());
+        orders.get(order.orderId());
     }
 
     public Order cancelOrder(long orderId) {

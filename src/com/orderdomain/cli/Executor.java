@@ -61,11 +61,6 @@ public class Executor {
 
                     createOrder(symbol, side, qty, price);
                 }
-                case "FILL_ORDER" -> {
-                    long orderId = Long.parseLong(commandsList[1]);
-
-                    fillOrder(orderId);
-                }
                 case "CANCEL_ORDER" -> {
                     long orderId = Long.parseLong(commandsList[1]);
 
@@ -117,7 +112,6 @@ public class Executor {
             case "SWITCH_ACCOUNT" -> System.out.println("Usage: SWITCH_ACCOUNT <accountId>");
             case "DEPOSIT" -> System.out.println("Usage: DEPOSIT <amount>");
             case "CREATE_ORDER" -> System.out.println("Usage: CREATE_ORDER <symbol> <side> <qty> <price>");
-            case "FILL_ORDER" -> System.out.println("Usage: FILL_ORDER <orderId>");
             case "CANCEL_ORDER" -> System.out.println("Usage: CANCEL_ORDER <orderId>");
             case "MATCH_ORDERS" -> System.out.println("Usage: MATCH_ORDERS <symbol>"); // TODO: should change it to auto match
             case "SHOW_BOOK" -> System.out.println("Usage: SHOW_BOOK <symbol>");
@@ -132,7 +126,6 @@ public class Executor {
                 DEPOSIT <amount>
                 BALANCE
                 CREATE_ORDER <symbol> <side> <qty> <price>
-                FILL_ORDER <orderId>
                 CANCEL_ORDER <orderId>
                 MATCH_ORDERS <symbol>
                 STATUS
@@ -187,21 +180,6 @@ public class Executor {
             OrderBook orderBook = new OrderBook(order.symbol());
             orderBook.enqueueOrder(order);
             orderBookMap.put(order.symbol(), orderBook);
-        }
-    }
-
-    private void fillOrder(long orderId) {
-        Account account = accountMap.get(selectedAccountId);
-        Order order = account.fillOrder(orderId);
-
-        if (order == null) {
-            System.out.println("ERROR: com.orderdomain.model.Order not found or not PENDING.");
-        } else if (order.side().equals(OrderSide.BUY)) {
-            double settle = order.quantity() * order.price();
-            System.out.printf("SUCCESS: com.orderdomain.model.Order #%d FILLED. $%.2f deduct from Reserved Balance.%n",
-                    order.orderId(), settle);
-        } else if (order.side().equals(OrderSide.SELL)) {
-            System.out.printf("SUCCESS: com.orderdomain.model.Order #%d FILLED.%n", order.orderId());
         }
     }
 
