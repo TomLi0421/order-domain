@@ -60,6 +60,7 @@ public class Executor {
                     double price = Double.parseDouble(commandsList[4]);
 
                     createOrder(symbol, side, qty, price);
+                    matchingOrder(symbol);
                 }
                 case "CANCEL_ORDER" -> {
                     long orderId = Long.parseLong(commandsList[1]);
