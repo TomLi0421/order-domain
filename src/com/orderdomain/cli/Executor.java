@@ -3,6 +3,7 @@ package com.orderdomain.cli;
 import com.orderdomain.enums.OrderSide;
 import com.orderdomain.model.Account;
 import com.orderdomain.model.Order;
+import com.orderdomain.service.MatchingEngine;
 import com.orderdomain.service.OrderBook;
 
 import java.util.HashMap;
@@ -12,12 +13,14 @@ public class Executor {
     // The account list should only have one buyer and one seller
     private Map<Long, Account> accountMap;
     private long selectedAccountId;
-    private Map<String, OrderBook> orderBookMap;
+    private Map<String, OrderBook> orderBookMap; // Symbol -> OrderBook
+    private MatchingEngine matchingEngine;
 
-    public Executor(Map<Long, Account> accountMap) {
+    public Executor(Map<Long, Account> accountMap, MatchingEngine matchingEngine) {
         this.accountMap = accountMap;
         this.selectedAccountId = -1;
         this.orderBookMap = new HashMap<>();
+        this.matchingEngine = matchingEngine;
     }
 
     public void init() {
@@ -69,7 +72,9 @@ public class Executor {
                     cancelOrder(orderId);
                 }
                 case "MATCH_ORDERS" -> {
+                    String symbol = commandsList[1];
 
+                    matchingOrder(symbol);
                 }
                 case "STATUS" -> accountStatus();
                 case "SHOW_BOOK" -> {
@@ -77,6 +82,7 @@ public class Executor {
 
                     showOrderbook(symbol);
                 }
+                case "TRADES" -> printAllTrades();
                 case "HELP" -> showCommandMenu();
                 case "EXIT" -> {
                     System.out.println("Shutting down com.orderdomain.model.Order Domain CLI. Goodbye!");
@@ -113,7 +119,7 @@ public class Executor {
             case "CREATE_ORDER" -> System.out.println("Usage: CREATE_ORDER <symbol> <side> <qty> <price>");
             case "FILL_ORDER" -> System.out.println("Usage: FILL_ORDER <orderId>");
             case "CANCEL_ORDER" -> System.out.println("Usage: CANCEL_ORDER <orderId>");
-            case "MATCH_ORDERS" -> System.out.println("Usage: MATCH_ORDERS <symbol>");
+            case "MATCH_ORDERS" -> System.out.println("Usage: MATCH_ORDERS <symbol>"); // TODO: should change it to auto match
             case "SHOW_BOOK" -> System.out.println("Usage: SHOW_BOOK <symbol>");
             default -> System.out.println("ERROR: Missing arguments. Type 'HELP' for available commands.");
         }
@@ -131,6 +137,7 @@ public class Executor {
                 MATCH_ORDERS <symbol>
                 STATUS
                 SHOW_BOOK <symbol>
+                TRADES
                 HELP
                 EXIT""");
     }
@@ -246,5 +253,22 @@ public class Executor {
 
         OrderBook orderBook = orderBookMap.get(symbol);
         System.out.println(orderBook.toString());
+    }
+
+    private void matchingOrder(String symbol) {
+        if (!orderBookMap.containsKey(symbol)) {
+            System.out.println("Order book does not exist");
+            return;
+        }
+
+        boolean isContinueMatchOrder = true;
+        while (isContinueMatchOrder) {
+            OrderBook orderBook = orderBookMap.get(symbol);
+            isContinueMatchOrder = matchingEngine.match(orderBook, accountMap);
+        }
+    }
+
+    private void printAllTrades() {
+        matchingEngine.printAllTrades();
     }
 }

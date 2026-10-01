@@ -1,6 +1,6 @@
 # order-domain-cli
 
-Single-account Java CLI for a paper order domain. One account, many orders. This is the Phase A foundation for a later matching engine — not the engine itself.
+Two-account Java CLI for a paper limit order book. Alice and Bob place orders, the book keeps price-time priority, and `MATCH_ORDERS` turns a crossing pair into a trade.
 
 ## Run
 
@@ -13,38 +13,80 @@ java -cp out/production/order-domain-cli com.orderdomain.Main
 
 `*Test.java` is left out of that compile. `AccountTest` imports JUnit, so compiling every file under `src/` fails unless JUnit is on the classpath.
 
-The session starts with one account (`Alice`). Type `HELP` for commands. Input is case-insensitive.
+The session starts with two accounts: Alice (`1001`) and Bob (`1002`). Type `HELP` for commands. Input is case-insensitive.
 
 ## Commands
 
 | Command | Behaviour |
 |---|---|
-| `DEPOSIT <amount>` | Add cash to available balance |
+| `SWITCH_ACCOUNT <accountId>` | Choose which account the next `DEPOSIT`, `CREATE_ORDER`, `CANCEL_ORDER`, `BALANCE`, and `STATUS` use |
+| `DEPOSIT <amount>` | Add cash to the selected account's available balance |
 | `BALANCE` | Show available, reserved, and total cash |
-| `CREATE_ORDER <symbol> <side> <qty> <price>` | Place a PENDING order. BUY reserves `qty × price`. SELL is paper (no holdings check) |
-| `CANCEL_ORDER <orderId>` | Cancel a PENDING order. BUY reserved cash returns to available |
-| `FILL_ORDER <orderId>` | Fill a PENDING order. BUY permanently deducts reserved cash. SELL is marked FILLED only (no cash or share transfer) |
-| `STATUS` | Show balance and all orders |
+| `CREATE_ORDER <symbol> <side> <qty> <price>` | Place a PENDING order and rest it on that symbol's book. BUY reserves `qty × price`. SELL does not check holdings |
+| `CANCEL_ORDER <orderId>` | Cancel a PENDING order on the selected account and remove it from the book. BUY reserved cash returns to available |
+| `FILL_ORDER <orderId>` | Admin fill at the order's own limit. Matching is the normal fill path |
+| `MATCH_ORDERS <symbol>` | Match the best bid and best ask while they cross and have the same quantity |
+| `SHOW_BOOK <symbol>` | Print asks high to low, then bids high to low. Each level lists order ids in FIFO order |
+| `TRADES` | Print the session trade tape |
+| `STATUS` | Show the selected account's balance and orders |
 | `HELP` | List commands |
 | `EXIT` | Quit |
 
-Examples:
+## Demo
+
+Alice rests a buy. Bob then sells through that price. The trade uses the resting buy price, **150**.
 
 ```text
+SWITCH_ACCOUNT 1001
 DEPOSIT 10000
 CREATE_ORDER AAPL BUY 10 150
-CREATE_ORDER TSLA SELL 5 200
-FILL_ORDER 1
-CANCEL_ORDER 2
+SWITCH_ACCOUNT 1002
+CREATE_ORDER AAPL SELL 10 149
+SHOW_BOOK AAPL
+MATCH_ORDERS AAPL
+SHOW_BOOK AAPL
+TRADES
 STATUS
+```
+
+`SHOW_BOOK` before the match:
+
+```text
+=== AAPL ORDER BOOK ===
+ASKS
+  $149.00 | orders: [2]
+BIDS
+  $150.00 | orders: [1]
+```
+
+`MATCH_ORDERS` prints:
+
+```text
+SUCCESS: Trade #1 AAPL 10 @ $150.00 | Buy order #1 (account #1001), sell order #2 (account #1002)
+```
+
+The book level is empty afterwards. `TRADES` prints the same trade without the `SUCCESS` prefix. Alice reserved `10 × 150` and is charged that full amount. Bob's available cash increases by `1500`. Both orders are `FILLED`.
+
+If the sell had been resting and the buy arrived later, the trade price would be the sell's price. When the buyer's limit is above that price, the unused reserve returns to available cash.
+
+Prices that do not cross stay on the book. `MATCH_ORDERS` changes nothing:
+
+```text
+SWITCH_ACCOUNT 1001
+CREATE_ORDER AAPL BUY 10 148
+SWITCH_ACCOUNT 1002
+CREATE_ORDER AAPL SELL 10 150
+MATCH_ORDERS AAPL
+SHOW_BOOK AAPL
 ```
 
 ## Rules
 
-- BUY cost = quantity × price. Create is rejected if available cash is not enough.
+- A match requires `best bid >= best ask` and equal quantities. Different sizes stay on the book. There are no partial fills.
+- The trade price is the resting order's limit (the order that was already on the book).
+- Only the front order at the best bid and the best ask is considered.
 - Only PENDING orders can be cancelled or filled.
-- Unknown `orderId`, already-filled/cancelled orders, and non-positive qty/price/amount are rejected.
-- Bad numbers or missing args print an error; the CLI does not crash.
+- Unknown ids, non-positive amounts, and a missing book print an error. The CLI does not crash.
 
 ## Layout
 
@@ -57,12 +99,14 @@ src/com/orderdomain/
 ├── model/Account.java
 ├── model/AccountTest.java    (JUnit; not part of the CLI)
 ├── model/Order.java          (record)
-├── model/Trade.java          (record; not used by the CLI yet)
-└── service/OrderBook.java    (not used by the CLI yet)
+├── model/Trade.java          (record)
+└── service/
+    ├── OrderBook.java
+    └── MatchingEngine.java
 ```
 
-Orders live in `Map<Long, Order>` on the account.
+Orders live on the account. The book stores price levels and order ids only.
 
 ## Not in this phase
 
-Multiple accounts, portfolio / short-sell checks, LIMIT vs MARKET, partial fills, matching, persistence, REST, or UI. `Trade` and `OrderBook` are only type stubs; the CLI does not call them.
+A third account, portfolio or short-sell checks, market orders, partial fills, persistence, REST, UI, or threads.

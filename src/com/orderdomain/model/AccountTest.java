@@ -96,7 +96,7 @@ class AccountTest {
     }
 
     @Test
-    void fillSellMarksFilledOnly() {
+    void fillSellCreditsCash() {
         var account = new Account("Tom");
 
         account.deposit(1000);
@@ -104,8 +104,8 @@ class AccountTest {
         var filledOrder = account.fillOrder(order.orderId());
 
         assertEquals(OrderStatus.FILLED, filledOrder.status());
-        assertEquals(1000, account.getCashBalance());
-        assertEquals(0, account.getReservedBalance());
+        assertEquals(1200.0, account.getCashBalance());
+        assertEquals(0.0, account.getReservedBalance());
     }
 
     @Test

@@ -65,21 +65,20 @@ public class Account {
         return true;
     }
 
-    public boolean releaseFunds(double amount) {
+    public void releaseFunds(double amount) {
         if (amount < 0) {
             System.out.println("ERROR: Amount cannot be negative.");
-            return false;
+            return;
         }
 
         if (amount > reservedBalance) {
             System.out.printf("ERROR: Insufficient reserved funds. Required: $%.2f, Reserved: $%.2f%n", amount, reservedBalance);
-            return false;
+            return;
         }
 
         reservedBalance -= amount;
         cashBalance += amount;
 
-        return true;
     }
 
     public void deductReserved(double amount) {
@@ -114,7 +113,7 @@ public class Account {
             }
         }
 
-        Order order = new Order(accountId, symbol, side, qty, price);
+        Order order = new Order(accountId, symbol, side, qty, price, System.currentTimeMillis());
         orders.put(order.orderId(), order);
         return order;
     }
@@ -123,15 +122,28 @@ public class Account {
         Order order = orders.get(orderId);
         if (order == null || !order.status().equals(OrderStatus.PENDING)) return null;
 
-        orders.put(orderId, new Order(orderId, accountId, order.symbol(), order.side(),
-                order.quantity(), order.price(), OrderStatus.FILLED));
-
         double amount = order.quantity() * order.price();
+        return fillOrder(order, amount);
+    }
+
+    public Order fillOrder(Order order, double settleAmount) {
+        orders.put(order.orderId(), new Order(order.orderId(), accountId, order.symbol(), order.side(),
+                order.quantity(), order.price(), OrderStatus.FILLED, System.currentTimeMillis()));
+
         if (order.side().equals(OrderSide.BUY)) {
-            deductReserved(amount);
+            deductReserved(settleAmount);
+
+            // Buy order could be use less amount of reserve amount to fill the order,
+            // remaining need to release it back to the balance
+            if (order.quantity() * order.price() > settleAmount) {
+                double releaseAmount = order.quantity() * order.price() - settleAmount;
+                releaseFunds(releaseAmount);
+            }
+        } else {
+            cashBalance += settleAmount;
         }
 
-        return orders.get(orderId);
+        return orders.get(order.orderId());
     }
 
     public Order cancelOrder(long orderId) {
@@ -139,12 +151,16 @@ public class Account {
         if (order == null || !order.status().equals(OrderStatus.PENDING)) return null;
 
         orders.put(orderId, new Order(orderId, accountId, order.symbol(), order.side(),
-                order.quantity(), order.price(), OrderStatus.CANCELLED));
+                order.quantity(), order.price(), OrderStatus.CANCELLED, System.currentTimeMillis()));
 
         if (order.side().equals(OrderSide.BUY)) {
             releaseFunds(order.quantity() * order.price());
         }
 
+        return orders.get(orderId);
+    }
+
+    public Order findOrder(long orderId) {
         return orders.get(orderId);
     }
 }
