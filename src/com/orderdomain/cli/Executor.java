@@ -42,124 +42,40 @@ public class Executor {
                 case "SWITCH_ACCOUNT" -> {
                     long accountId = Long.parseLong(commandsList[1]);
 
-                    if (!accountMap.containsKey(accountId)) {
-                        System.out.println("ERROR: Account id not exist.");
-                        return false;
-                    }
-
                     switchAccount(accountId);
                 }
                 case "DEPOSIT" -> {
                     double amount = Double.parseDouble(commandsList[1]);
-                    Account account = accountMap.get(selectedAccountId);
 
-                    if (account.deposit(amount)) {
-                        System.out.printf("SUCCESS: %s's account deposited $%.2f. New Available Balance: $%.2f%n",
-                                account.getHolderName(), amount, account.getCashBalance());
-                    }
+                    deposit(amount);
                 }
                 case "BALANCE" -> printBalance();
                 case "CREATE_ORDER" -> {
-                    String symbol = commandsList[1];
                     OrderSide side = OrderSide.parseOrderSide(commandsList[2]);
-
-                    if(side == null) {
-                        System.out.println("ERROR: Side must be BUY or SELL.");
-                        return false;
-                    }
-
+                    String symbol = commandsList[1];
                     int qty = Integer.parseInt(commandsList[3]);
                     double price = Double.parseDouble(commandsList[4]);
 
-                    Account account = accountMap.get(selectedAccountId);
-
-                    Order order = account.createOrder(symbol, side, qty, price);
-                    if (order != null) {
-                        System.out.printf("SUCCESS: com.orderdomain.model.Order #%d Created [%s %d %s @ $%.2f] | Reserved: $%.2f%n",
-                                order.orderId(), order.side(), order.quantity(),
-                                order.symbol(), order.price(), account.getReservedBalance());
-                    }
-
-                    if (orderBookMap.containsKey(order.symbol())) {
-                        // Order book exist
-                        OrderBook orderBook = orderBookMap.get(order.symbol());
-                        orderBook.enqueueOrder(order);
-
-                    } else {
-                        OrderBook orderBook = new OrderBook(order.symbol());
-                        orderBook.enqueueOrder(order);
-                        orderBookMap.put(order.symbol(), orderBook);
-                    }
+                    createOrder(symbol, side, qty, price);
                 }
                 case "FILL_ORDER" -> {
                     long orderId = Long.parseLong(commandsList[1]);
 
-                    Account account = accountMap.get(selectedAccountId);
-                    Order order = account.fillOrder(orderId);
-
-                    if (order == null) {
-                        System.out.println("ERROR: com.orderdomain.model.Order not found or not PENDING.");
-                    } else if (order.side().equals(OrderSide.BUY)) {
-                        double settle = order.quantity() * order.price();
-                        System.out.printf("SUCCESS: com.orderdomain.model.Order #%d FILLED. $%.2f deduct from Reserved Balance.%n",
-                                order.orderId(), settle);
-                    } else if (order.side().equals(OrderSide.SELL)) {
-                        System.out.printf("SUCCESS: com.orderdomain.model.Order #%d FILLED.%n", order.orderId());
-                    }
+                    fillOrder(orderId);
                 }
                 case "CANCEL_ORDER" -> {
                     long orderId = Long.parseLong(commandsList[1]);
 
-                    Account account = accountMap.get(selectedAccountId);
-                    Order order = account.cancelOrder(orderId);
-
-                    if (order == null) {
-                        System.out.println("ERROR: com.orderdomain.model.Order not found or not PENDING.");
-                        return false;
-                    } else  if (!orderBookMap.containsKey(order.symbol())) {
-                        System.out.printf("ERROR: No order book for %s.%n", order.symbol());
-                        return false;
-                    }
-
-                    double refund = order.side().equals(OrderSide.BUY) ? order.quantity() * order.price() : 0;
-                    System.out.printf("SUCCESS: com.orderdomain.model.Order #%d CANCELLED. $%.2f refunded to Available Balance.%n",
-                            order.orderId(), refund);
-
-                    OrderBook orderBook = orderBookMap.get(order.symbol());
-                    orderBook.dequeueOrder(order);
-
-                    if (orderBook.getBids().isEmpty() && orderBook.getAsks().isEmpty())
-                        orderBookMap.remove(order.symbol());
+                    cancelOrder(orderId);
                 }
                 case "MATCH_ORDERS" -> {
 
                 }
-                case "STATUS" -> {
-                    printBalance();
-
-                    Account account = accountMap.get(selectedAccountId);
-                    Map<Long, Order> orders = account.getOrders();
-
-                    if (orders.isEmpty()) {
-                        System.out.println("No order on this account.");
-                    } else {
-                        for (Order order: orders.values()) {
-                            System.out.printf("com.orderdomain.model.Order #%d [%s %d %s @ $%.2f] | Status: %s%n",
-                                    order.orderId(), order.side(), order.quantity(),
-                                    order.symbol(), order.price(), order.status());
-                        }
-                    }
-                }
+                case "STATUS" -> accountStatus();
                 case "SHOW_BOOK" -> {
                     String symbol = commandsList[1];
 
-                    if (!orderBookMap.containsKey(symbol)) {
-                        System.out.printf("ERROR: No order book for %s.%n", symbol);
-                        return false;
-                    }
-
-                    OrderBook orderBook = orderBookMap.get(symbol);
-                    System.out.println(orderBook.toString());
+                    showOrderbook(symbol);
                 }
                 case "HELP" -> showCommandMenu();
                 case "EXIT" -> {
@@ -220,9 +136,115 @@ public class Executor {
     }
 
     private void switchAccount(Long accountId) {
+        if (!accountMap.containsKey(accountId)) {
+            System.out.println("ERROR: Account id not exist.");
+            return;
+        }
+
         selectedAccountId = accountId;
         Account account = accountMap.get(accountId);
         System.out.printf("SUCCESS: Switched to com.orderdomain.model.Account #%d [%s]%n",
                 account.getAccountId(), account.getHolderName());
+    }
+
+    private void deposit(double amount) {
+        Account account = accountMap.get(selectedAccountId);
+
+        if (account.deposit(amount)) {
+            System.out.printf("SUCCESS: %s's account deposited $%.2f. New Available Balance: $%.2f%n",
+                    account.getHolderName(), amount, account.getCashBalance());
+        }
+    }
+
+    private void createOrder(String symbol, OrderSide side, int qty, double price) {
+        if(side == null) {
+            System.out.println("ERROR: Side must be BUY or SELL.");
+            return;
+        }
+
+        Account account = accountMap.get(selectedAccountId);
+
+        Order order = account.createOrder(symbol, side, qty, price);
+        if (order != null) {
+            System.out.printf("SUCCESS: com.orderdomain.model.Order #%d Created [%s %d %s @ $%.2f] | Reserved: $%.2f%n",
+                    order.orderId(), order.side(), order.quantity(),
+                    order.symbol(), order.price(), account.getReservedBalance());
+        }
+
+        if (orderBookMap.containsKey(order.symbol())) {
+            // Order book exist
+            OrderBook orderBook = orderBookMap.get(order.symbol());
+            orderBook.enqueueOrder(order);
+
+        } else {
+            OrderBook orderBook = new OrderBook(order.symbol());
+            orderBook.enqueueOrder(order);
+            orderBookMap.put(order.symbol(), orderBook);
+        }
+    }
+
+    private void fillOrder(long orderId) {
+        Account account = accountMap.get(selectedAccountId);
+        Order order = account.fillOrder(orderId);
+
+        if (order == null) {
+            System.out.println("ERROR: com.orderdomain.model.Order not found or not PENDING.");
+        } else if (order.side().equals(OrderSide.BUY)) {
+            double settle = order.quantity() * order.price();
+            System.out.printf("SUCCESS: com.orderdomain.model.Order #%d FILLED. $%.2f deduct from Reserved Balance.%n",
+                    order.orderId(), settle);
+        } else if (order.side().equals(OrderSide.SELL)) {
+            System.out.printf("SUCCESS: com.orderdomain.model.Order #%d FILLED.%n", order.orderId());
+        }
+    }
+
+    private void cancelOrder(long orderId) {
+        Account account = accountMap.get(selectedAccountId);
+        Order order = account.cancelOrder(orderId);
+
+        if (order == null) {
+            System.out.println("ERROR: com.orderdomain.model.Order not found or not PENDING.");
+            return;
+        } else  if (!orderBookMap.containsKey(order.symbol())) {
+            System.out.printf("ERROR: No order book for %s.%n", order.symbol());
+            return;
+        }
+
+        double refund = order.side().equals(OrderSide.BUY) ? order.quantity() * order.price() : 0;
+        System.out.printf("SUCCESS: com.orderdomain.model.Order #%d CANCELLED. $%.2f refunded to Available Balance.%n",
+                order.orderId(), refund);
+
+        OrderBook orderBook = orderBookMap.get(order.symbol());
+        orderBook.dequeueOrder(order);
+
+        if (orderBook.getBids().isEmpty() && orderBook.getAsks().isEmpty())
+            orderBookMap.remove(order.symbol());
+    }
+
+    private void accountStatus() {
+        printBalance();
+
+        Account account = accountMap.get(selectedAccountId);
+        Map<Long, Order> orders = account.getOrders();
+
+        if (orders.isEmpty()) {
+            System.out.println("No order on this account.");
+        } else {
+            for (Order order: orders.values()) {
+                System.out.printf("com.orderdomain.model.Order #%d [%s %d %s @ $%.2f] | Status: %s%n",
+                        order.orderId(), order.side(), order.quantity(),
+                        order.symbol(), order.price(), order.status());
+            }
+        }
+    }
+
+    private void showOrderbook(String symbol) {
+        if (!orderBookMap.containsKey(symbol)) {
+            System.out.printf("ERROR: No order book for %s.%n", symbol);
+            return;
+        }
+
+        OrderBook orderBook = orderBookMap.get(symbol);
+        System.out.println(orderBook.toString());
     }
 }
