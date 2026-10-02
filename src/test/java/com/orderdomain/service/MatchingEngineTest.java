@@ -67,18 +67,20 @@ class MatchingEngineTest {
         accountMap.put(aliceAccount.getAccountId(), aliceAccount);
         accountMap.put(bobAccount.getAccountId(), bobAccount);
 
+        MatchingEngine matchingEngine = new MatchingEngine();
+
         aliceAccount.deposit(10000.0);
 
         String symbol = "VOO";
         int qty = 5;
         OrderBook orderBook = new OrderBook(symbol);
         Order bobOrder = bobAccount.createOrder(symbol, OrderSide.SELL, qty, 990.0);
+        matchingEngine.getOrderMap().put(bobOrder.orderId(), bobOrder);
         orderBook.enqueueOrder(bobOrder);
 
         Order aliceOrder = aliceAccount.createOrder(symbol, OrderSide.BUY, qty, 1000.0);
+        matchingEngine.getOrderMap().put(aliceOrder.orderId(), aliceOrder);
         orderBook.enqueueOrder(aliceOrder);
-
-        MatchingEngine matchingEngine = new MatchingEngine();
 
         TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
         TreeMap<Double, Queue<Long>> askOrders = orderBook.getAsks();
@@ -102,18 +104,20 @@ class MatchingEngineTest {
         accountMap.put(aliceAccount.getAccountId(), aliceAccount);
         accountMap.put(bobAccount.getAccountId(), bobAccount);
 
+        MatchingEngine matchingEngine = new MatchingEngine();
+
         aliceAccount.deposit(10000.0);
 
         String symbol = "VOO";
         int qty = 5;
         OrderBook orderBook = new OrderBook(symbol);
         Order aliceOrder = aliceAccount.createOrder(symbol, OrderSide.BUY, qty, 1000.0);
+        matchingEngine.getOrderMap().put(aliceOrder.orderId(), aliceOrder);
         orderBook.enqueueOrder(aliceOrder);
 
         Order bobOrder = bobAccount.createOrder(symbol, OrderSide.SELL, qty, 990.0);
+        matchingEngine.getOrderMap().put(bobOrder.orderId(), bobOrder);
         orderBook.enqueueOrder(bobOrder);
-
-        MatchingEngine matchingEngine = new MatchingEngine();
 
         TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
         TreeMap<Double, Queue<Long>> askOrders = orderBook.getAsks();
@@ -169,6 +173,8 @@ class MatchingEngineTest {
         accountMap.put(aliceAccount.getAccountId(), aliceAccount);
         accountMap.put(bobAccount.getAccountId(), bobAccount);
 
+        MatchingEngine matchingEngine = new MatchingEngine();
+
         aliceAccount.deposit(10000.0);
 
         String symbol = "VOO";
@@ -176,13 +182,14 @@ class MatchingEngineTest {
         OrderBook orderBook = new OrderBook(symbol);
         Order aliceFirstOrder = aliceAccount.createOrder(symbol, OrderSide.BUY, qty, 1000.0);
         Order aliceSecondOrder = aliceAccount.createOrder(symbol, OrderSide.BUY, qty, 1000.0);
+        matchingEngine.getOrderMap().put(aliceFirstOrder.orderId(), aliceFirstOrder);
+        matchingEngine.getOrderMap().put(aliceSecondOrder.orderId(), aliceSecondOrder);
         orderBook.enqueueOrder(aliceFirstOrder);
         orderBook.enqueueOrder(aliceSecondOrder);
 
         Order bobOrder = bobAccount.createOrder(symbol, OrderSide.SELL, qty, 990.0);
+        matchingEngine.getOrderMap().put(bobOrder.orderId(), bobOrder);
         orderBook.enqueueOrder(bobOrder);
-
-        MatchingEngine matchingEngine = new MatchingEngine();
 
         TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
         TreeMap<Double, Queue<Long>> askOrders = orderBook.getAsks();
@@ -209,6 +216,8 @@ class MatchingEngineTest {
         accountMap.put(aliceAccount.getAccountId(), aliceAccount);
         accountMap.put(bobAccount.getAccountId(), bobAccount);
 
+        MatchingEngine matchingEngine = new MatchingEngine();
+
         aliceAccount.deposit(10000.0);
 
         String symbol = "VOO";
@@ -216,13 +225,14 @@ class MatchingEngineTest {
         OrderBook orderBook = new OrderBook(symbol);
         Order aliceFirstOrder = aliceAccount.createOrder(symbol, OrderSide.BUY, qty, 1000.0);
         Order aliceSecondOrder = aliceAccount.createOrder(symbol, OrderSide.BUY, qty, 999.0);
+        matchingEngine.getOrderMap().put(aliceFirstOrder.orderId(), aliceFirstOrder);
+        matchingEngine.getOrderMap().put(aliceSecondOrder.orderId(), aliceSecondOrder);
         orderBook.enqueueOrder(aliceFirstOrder);
         orderBook.enqueueOrder(aliceSecondOrder);
 
         Order bobOrder = bobAccount.createOrder(symbol, OrderSide.SELL, qty, 990.0);
+        matchingEngine.getOrderMap().put(bobOrder.orderId(), bobOrder);
         orderBook.enqueueOrder(bobOrder);
-
-        MatchingEngine matchingEngine = new MatchingEngine();
 
         TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
         TreeMap<Double, Queue<Long>> askOrders = orderBook.getAsks();

@@ -4,6 +4,8 @@ import com.orderdomain.enums.OrderSide;
 import com.orderdomain.model.Order;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Queue;
 import java.util.TreeMap;
 
@@ -134,48 +136,47 @@ class OrderBookTest {
         orderBook.enqueueOrder(secondOrder);
         orderBook.enqueueOrder(thirdOrder);
 
-        TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
+        assertTrue(orderBook.dequeueOrder(secondOrder));
 
-        assertEquals(300, bidOrders.firstKey());
+        TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
+        assertTrue(bidOrders.containsKey(bidPrice));
+
+        List<Long> ids = new ArrayList<>(bidOrders.get(bidPrice));
+        assertEquals(List.of(firstOrder.orderId(), thirdOrder.orderId()), ids);
+        assertFalse(ids.contains(secondOrder.orderId()));
     }
 
     @Test
     void cancelAskOrders() {
         OrderBook orderBook = new OrderBook("VOO");
-
         Order order = new Order(1001, "VOO", OrderSide.BUY,
                 5, 1000, System.currentTimeMillis());
 
         orderBook.enqueueOrder(order);
+        assertTrue(orderBook.dequeueOrder(order));
+
         orderBook.dequeueOrder(order);
 
         TreeMap<Double, Queue<Long>> askOrders = orderBook.getAsks();
-
         assertFalse(askOrders.containsKey(1000.0));
+        assertTrue(askOrders.isEmpty());
     }
 
     @Test
     void cancelSameOrders() {
         OrderBook orderBook = new OrderBook("VOO");
-        double bidPrice = 300;
+        Order order = new Order(1001, "VOO", OrderSide.BUY,
+                5, 300, System.currentTimeMillis());
 
-        Order firstOrder = new Order(1001, "VOO", OrderSide.BUY,
-                5, bidPrice, System.currentTimeMillis());
-        Order secondOrder = new Order(1001, "VOO", OrderSide.BUY,
-                10, bidPrice, System.currentTimeMillis());
-        Order thirdOrder = new Order(1001, "VOO", OrderSide.BUY,
-                15, bidPrice, System.currentTimeMillis());
+        orderBook.enqueueOrder(order);
 
-        orderBook.enqueueOrder(firstOrder);
-        orderBook.enqueueOrder(secondOrder);
-        orderBook.enqueueOrder(thirdOrder);
+        assertTrue(orderBook.dequeueOrder(order));
+        assertFalse(orderBook.getBids().containsKey(300.0));
+        assertTrue(orderBook.getBids().isEmpty());
 
-        orderBook.dequeueOrder(firstOrder);
-        orderBook.dequeueOrder(firstOrder);
-
-        TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
-
-        assertEquals(300.0, bidOrders.firstKey());
+        assertFalse(orderBook.dequeueOrder(order));
+        assertTrue(orderBook.getBids().isEmpty());
+        assertTrue(orderBook.getAsks().isEmpty());
     }
 
     @Test

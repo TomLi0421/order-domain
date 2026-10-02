@@ -3,6 +3,7 @@ package com.orderdomain.cli;
 import com.orderdomain.enums.OrderSide;
 import com.orderdomain.model.Account;
 import com.orderdomain.model.Order;
+import com.orderdomain.model.Trade;
 import com.orderdomain.service.MatchingEngine;
 import com.orderdomain.service.OrderBook;
 
@@ -172,6 +173,9 @@ public class Executor {
                 order.orderId(), order.side(), order.quantity(),
                 order.symbol(), order.price(), account.getReservedBalance());
 
+        // Register order link with the account
+        matchingEngine.getOrderMap().put(order.orderId(), order);
+
         if (orderBookMap.containsKey(order.symbol())) {
             // Order book exist
             OrderBook orderBook = orderBookMap.get(order.symbol());
@@ -182,6 +186,10 @@ public class Executor {
             orderBook.enqueueOrder(order);
             orderBookMap.put(order.symbol(), orderBook);
         }
+
+        System.out.printf(
+                "SUCCESS: Order #%d enqueued on %s %s book @ $%.2f%n",
+                order.orderId(), order.symbol(), order.side(), order.price());
 
         return true;
     }
@@ -203,7 +211,16 @@ public class Executor {
                 order.orderId(), refund);
 
         OrderBook orderBook = orderBookMap.get(order.symbol());
-        orderBook.dequeueOrder(order);
+        boolean isCancelOrderSuccess = orderBook.dequeueOrder(order);
+
+        if (!isCancelOrderSuccess) {
+            System.out.printf("ERROR: Order #%d is not on the %s %s book @ $%.2f%n",
+                    order.orderId(), order.symbol(), order.side(), order.price());
+            return;
+        }
+
+        System.out.printf("SUCCESS: Price $%.2f removed from the %s %s book.%n",
+                order.price(), order.symbol(), order.side());
 
         if (orderBook.getBids().isEmpty() && orderBook.getAsks().isEmpty())
             orderBookMap.remove(order.symbol());
@@ -246,6 +263,18 @@ public class Executor {
         while (isContinueMatchOrder) {
             OrderBook orderBook = orderBookMap.get(symbol);
             isContinueMatchOrder = matchingEngine.match(orderBook, accountMap);
+
+            if (!isContinueMatchOrder) {
+                System.out.println("ERROR: Unable to match. Bid or ask order was not found.");
+                break;
+            }
+
+            Trade trade = matchingEngine.getTrades().getLast();
+            System.out.printf(
+                    "SUCCESS: Trade #%d %s %d @ $%.2f | Buy order #%d (account #%d), sell order #%d (account #%d)%n",
+                    trade.tradeId(), trade.symbol(), trade.quantity(), trade.price(),
+                    trade.buyOrderId(), trade.buyerAccountId(),
+                    trade.sellOrderId(), trade.sellerAccountId());
         }
     }
 

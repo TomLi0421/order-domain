@@ -53,34 +53,20 @@ public class OrderBook {
         TreeMap<Double, Queue<Long>> book = order.side().equals(OrderSide.BUY) ? bids : asks;
         book.computeIfAbsent(order.price(), price -> new ArrayDeque<>())
                 .add(order.orderId());
-
-        System.out.printf(
-                "SUCCESS: Order #%d enqueued on %s %s book @ $%.2f%n",
-                order.orderId(), order.symbol(), order.side(), order.price());
     }
 
-    public void dequeueOrder(Order order) {
+    public boolean dequeueOrder(Order order) {
         TreeMap<Double, Queue<Long>> book = order.side().equals(OrderSide.BUY) ? bids : asks;
 
-        if (!book.containsKey(order.price())) {
-            System.out.printf("ERROR: Order #%d is not on the %s %s book @ $%.2f%n",
-                    order.orderId(), order.symbol(), order.side(), order.price());
-            return;
-        }
+        if (!book.containsKey(order.price())) return false;
 
         Queue<Long> orderQueue = book.get(order.price());
 
-        if (!orderQueue.contains(order.orderId())) {
-            System.out.printf("ERROR: Order #%d is not on the %s %s book @ $%.2f%n",
-                    order.orderId(), order.symbol(), order.side(), order.price());
-            return;
-        }
+        if (!orderQueue.contains(order.orderId())) return false;
 
         orderQueue.remove(order.orderId());
-        if (orderQueue.isEmpty()) {
-            book.remove(order.price());
-            System.out.printf("SUCCESS: Price $%.2f removed from the %s %s book.%n",
-                    order.price(), order.symbol(), order.side());
-        }
+        if (orderQueue.isEmpty()) book.remove(order.price());
+
+        return true;
     }
 }

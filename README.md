@@ -11,7 +11,7 @@ javac -d out/production/order-domain-cli $(find src -name '*.java' ! -name '*Tes
 java -cp out/production/order-domain-cli com.orderdomain.Main
 ```
 
-`*Test.java` is left out of that compile. `AccountTest` imports JUnit, so compiling every file under `src/` fails unless JUnit is on the classpath.
+`*Test.java` is left out of that compile. `AccountTest`, `OrderBookTest`, and `MatchingEngineTest` import JUnit, so compiling every file under `src/` fails unless JUnit is on the classpath.
 
 The session starts with two accounts: Alice (`1001`) and Bob (`1002`). Type `HELP` for commands. Input is case-insensitive.
 
@@ -100,7 +100,9 @@ src/com/orderdomain/
 ├── model/Trade.java          (record)
 └── service/
     ├── OrderBook.java
-    └── MatchingEngine.java
+    ├── OrderBookTest.java       (JUnit; not part of the CLI)
+    ├── MatchingEngine.java
+    └── MatchingEngineTest.java  (JUnit; not part of the CLI)
 ```
 
 Orders live on the account. The book stores price levels and order ids only.

@@ -8,9 +8,19 @@ import java.util.*;
 
 public class MatchingEngine {
     private List<Trade> trades;
+    private Map<Long, Order> orderMap; // orderId -> order
 
     public MatchingEngine() {
         this.trades = new ArrayList<>();
+        this.orderMap = new HashMap<>();
+    }
+
+    public List<Trade> getTrades() {
+        return trades;
+    }
+
+    public Map<Long, Order> getOrderMap() {
+        return orderMap;
     }
 
     public boolean match(OrderBook orderBook, Map<Long, Account> accountMap) {
@@ -20,37 +30,16 @@ public class MatchingEngine {
         double ask = orderBook.getAsks().firstKey();
 
         // Return it if the bid price not across the ask
-        if (bid < ask) {
-//                System.out.printf("ERROR: No match. Best bid $%.2f is below best ask $%.2f%n",
-//                        bid, ask);
-            return false;
-        }
+        if (bid < ask) return false;
+
 
         Queue<Long> bidsQueue = orderBook.getBids().get(bid);
         Queue<Long> askQueue = orderBook.getAsks().get(ask);
 
-        Order bidOrder = null;
-        Order askOrder = null;
+        if (!orderMap.containsKey(bidsQueue.peek()) || !orderMap.containsKey(askQueue.peek())) return false;
 
-        // Loop the account to find the order by orderId
-        // Find the bid order
-        for (Account account: accountMap.values()) {
-            if (account.findOrder(bidsQueue.peek()) == null) continue;
-            bidOrder = account.findOrder(bidsQueue.peek());
-            break;
-        }
-
-        // Find the ask order
-        for (Account account: accountMap.values()) {
-            if (account.findOrder(askQueue.peek()) == null) continue;
-            askOrder = account.findOrder(askQueue.peek());
-            break;
-        }
-
-        if (bidOrder == null || askOrder == null) {
-            System.out.println("ERROR: Unable to match. Bid or ask order was not found.");
-            return false;
-        }
+        Order bidOrder = orderMap.get(bidsQueue.peek());
+        Order askOrder = orderMap.get(askQueue.peek());
 
         if (bidOrder.quantity() == askOrder.quantity()) {
             // Match the order
@@ -74,12 +63,6 @@ public class MatchingEngine {
             Trade trade = new Trade(symbol, bidOrder.orderId(), askOrder.orderId(), bidOrder.accountId(),
                     askOrder.accountId(), qty, settlePrice, System.currentTimeMillis());
             trades.add(trade);
-            System.out.printf(
-                    "SUCCESS: Trade #%d %s %d @ $%.2f | Buy order #%d (account #%d), sell order #%d (account #%d)%n",
-                    trade.tradeId(), trade.symbol(), trade.quantity(), trade.price(),
-                    trade.buyOrderId(), trade.buyerAccountId(),
-                    trade.sellOrderId(), trade.sellerAccountId());
-
             return true;
         }
 

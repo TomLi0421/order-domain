@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.Scanner;
 
 public class Main {
-    public static void main(String[] args) {
+    static void main() {
         // Buyer
         Account aliceAccount = new Account("Alice");
         // Seller
