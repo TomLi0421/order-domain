@@ -1,17 +1,18 @@
-# order-domain-cli
+# order-domain
 
 Two-account Java CLI for a paper limit order book. Alice and Bob place orders, the book keeps price-time priority, and each `CREATE_ORDER` runs the matcher for that symbol.
 
 ## Run
 
-Java 17+ (or any JDK that compiles this source). From the repo root:
+Java 21 or newer. `Executor` calls `List.getLast()`, and the Maven compiler release is 21. From the repo root, `./mvnw` downloads Maven 3.8.7 on first use.
 
 ```bash
-javac -d out/production/order-domain-cli $(find src -name '*.java' ! -name '*Test.java')
-java -cp out/production/order-domain-cli com.orderdomain.Main
+./mvnw test
+./mvnw package
+java -jar target/order-domain-1.0-SNAPSHOT.jar
 ```
 
-`*Test.java` is left out of that compile. `AccountTest`, `OrderBookTest`, and `MatchingEngineTest` import JUnit, so compiling every file under `src/` fails unless JUnit is on the classpath.
+`./mvnw test` runs `AccountTest`, `OrderBookTest`, and `MatchingEngineTest` (JUnit Jupiter 6). `package` writes the CLI jar. Its manifest main class is `com.orderdomain.Main`. Build output stays in `target/`, which is gitignored.
 
 The session starts with two accounts: Alice (`1001`) and Bob (`1002`). Type `HELP` for commands. Input is case-insensitive.
 
@@ -89,20 +90,22 @@ SHOW_BOOK AAPL
 ## Layout
 
 ```text
-src/com/orderdomain/
+src/main/java/com/orderdomain/
 ├── Main.java
 ├── cli/Executor.java
 ├── enums/OrderSide.java      (BUY, SELL)
 ├── enums/OrderStatus.java    (PENDING, FILLED, CANCELLED)
 ├── model/Account.java
-├── model/AccountTest.java    (JUnit; not part of the CLI)
 ├── model/Order.java          (record)
 ├── model/Trade.java          (record)
 └── service/
     ├── OrderBook.java
-    ├── OrderBookTest.java       (JUnit; not part of the CLI)
-    ├── MatchingEngine.java
-    └── MatchingEngineTest.java  (JUnit; not part of the CLI)
+    └── MatchingEngine.java
+src/test/java/com/orderdomain/
+├── model/AccountTest.java
+└── service/
+    ├── OrderBookTest.java
+    └── MatchingEngineTest.java
 ```
 
 Orders live on the account. The book stores price levels and order ids only.
