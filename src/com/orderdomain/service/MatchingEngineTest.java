@@ -1,0 +1,239 @@
+package com.orderdomain.service;
+
+import com.orderdomain.enums.OrderSide;
+import com.orderdomain.enums.OrderStatus;
+import com.orderdomain.model.Account;
+import com.orderdomain.model.Order;
+import org.junit.jupiter.api.Test;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Queue;
+import java.util.TreeMap;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class MatchingEngineTest {
+
+    @Test
+    void matchingEmptyOrderBook() {
+        Account aliceAccount = new Account("Alice");
+        Account bobAccount = new Account("Bob");
+
+        Map<Long, Account> accountMap = new HashMap<>();
+        accountMap.put(aliceAccount.getAccountId(), aliceAccount);
+        accountMap.put(bobAccount.getAccountId(), bobAccount);
+
+        OrderBook orderBook = new OrderBook("VOO");
+        MatchingEngine matchingEngine = new MatchingEngine();
+
+        assertFalse(matchingEngine.match(orderBook, accountMap));
+    }
+
+    @Test
+    void matchingUncrossOrderBook() {
+        Account aliceAccount = new Account("Alice");
+        Account bobAccount = new Account("Bob");
+
+        Map<Long, Account> accountMap = new HashMap<>();
+        accountMap.put(aliceAccount.getAccountId(), aliceAccount);
+        accountMap.put(bobAccount.getAccountId(), bobAccount);
+
+        aliceAccount.deposit(10000.0);
+
+        String symbol = "VOO";
+        int qty = 5;
+        OrderBook orderBook = new OrderBook(symbol);
+        Order aliceOrder = aliceAccount.createOrder(symbol, OrderSide.BUY, qty, 1000.0);
+        Order bobOrder = bobAccount.createOrder(symbol, OrderSide.SELL, qty, 1001.0);
+
+        orderBook.enqueueOrder(aliceOrder);
+        orderBook.enqueueOrder(bobOrder);
+
+        MatchingEngine matchingEngine = new MatchingEngine();
+
+        assertFalse(matchingEngine.match(orderBook, accountMap));
+        assertEquals(OrderStatus.PENDING, aliceOrder.status());
+        assertEquals(OrderStatus.PENDING, bobOrder.status());
+        assertEquals(5000.0, aliceAccount.getReservedBalance());
+    }
+
+    @Test
+    void matchingRestingAsk() {
+        Account aliceAccount = new Account("Alice");
+        Account bobAccount = new Account("Bob");
+
+        Map<Long, Account> accountMap = new HashMap<>();
+        accountMap.put(aliceAccount.getAccountId(), aliceAccount);
+        accountMap.put(bobAccount.getAccountId(), bobAccount);
+
+        aliceAccount.deposit(10000.0);
+
+        String symbol = "VOO";
+        int qty = 5;
+        OrderBook orderBook = new OrderBook(symbol);
+        Order bobOrder = bobAccount.createOrder(symbol, OrderSide.SELL, qty, 990.0);
+        orderBook.enqueueOrder(bobOrder);
+
+        Order aliceOrder = aliceAccount.createOrder(symbol, OrderSide.BUY, qty, 1000.0);
+        orderBook.enqueueOrder(aliceOrder);
+
+        MatchingEngine matchingEngine = new MatchingEngine();
+
+        TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
+        TreeMap<Double, Queue<Long>> askOrders = orderBook.getAsks();
+
+        assertTrue(matchingEngine.match(orderBook, accountMap));
+        assertTrue(bidOrders.isEmpty());
+        assertTrue(askOrders.isEmpty());
+        assertEquals(OrderStatus.FILLED, aliceAccount.findOrder(aliceOrder.orderId()).status());
+        assertEquals(OrderStatus.FILLED, bobAccount.findOrder(bobOrder.orderId()).status());
+        assertEquals(0, aliceAccount.getReservedBalance());
+        assertEquals(5050, aliceAccount.getCashBalance());
+        assertEquals(4950, bobAccount.getCashBalance());
+    }
+
+    @Test
+    void matchingRestingBid() {
+        Account aliceAccount = new Account("Alice");
+        Account bobAccount = new Account("Bob");
+
+        Map<Long, Account> accountMap = new HashMap<>();
+        accountMap.put(aliceAccount.getAccountId(), aliceAccount);
+        accountMap.put(bobAccount.getAccountId(), bobAccount);
+
+        aliceAccount.deposit(10000.0);
+
+        String symbol = "VOO";
+        int qty = 5;
+        OrderBook orderBook = new OrderBook(symbol);
+        Order aliceOrder = aliceAccount.createOrder(symbol, OrderSide.BUY, qty, 1000.0);
+        orderBook.enqueueOrder(aliceOrder);
+
+        Order bobOrder = bobAccount.createOrder(symbol, OrderSide.SELL, qty, 990.0);
+        orderBook.enqueueOrder(bobOrder);
+
+        MatchingEngine matchingEngine = new MatchingEngine();
+
+        TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
+        TreeMap<Double, Queue<Long>> askOrders = orderBook.getAsks();
+
+        assertTrue(matchingEngine.match(orderBook, accountMap));
+        assertTrue(bidOrders.isEmpty());
+        assertTrue(askOrders.isEmpty());
+        assertEquals(OrderStatus.FILLED, aliceAccount.findOrder(aliceOrder.orderId()).status());
+        assertEquals(OrderStatus.FILLED, bobAccount.findOrder(bobOrder.orderId()).status());
+        assertEquals(0, aliceAccount.getReservedBalance());
+        assertEquals(5000, aliceAccount.getCashBalance());
+        assertEquals(5000, bobAccount.getCashBalance());
+    }
+
+    @Test
+    void matchingImbalanceQty() {
+        Account aliceAccount = new Account("Alice");
+        Account bobAccount = new Account("Bob");
+
+        Map<Long, Account> accountMap = new HashMap<>();
+        accountMap.put(aliceAccount.getAccountId(), aliceAccount);
+        accountMap.put(bobAccount.getAccountId(), bobAccount);
+
+        aliceAccount.deposit(10000.0);
+
+        String symbol = "VOO";
+        OrderBook orderBook = new OrderBook(symbol);
+        Order aliceOrder = aliceAccount.createOrder(symbol, OrderSide.BUY, 5, 1000.0);
+        orderBook.enqueueOrder(aliceOrder);
+
+        Order bobOrder = bobAccount.createOrder(symbol, OrderSide.SELL, 4, 990.0);
+        orderBook.enqueueOrder(bobOrder);
+
+        MatchingEngine matchingEngine = new MatchingEngine();
+
+        TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
+        TreeMap<Double, Queue<Long>> askOrders = orderBook.getAsks();
+
+        assertFalse(matchingEngine.match(orderBook, accountMap));
+        assertFalse(bidOrders.isEmpty());
+        assertFalse(askOrders.isEmpty());
+        assertEquals(OrderStatus.PENDING, aliceAccount.findOrder(aliceOrder.orderId()).status());
+        assertEquals(OrderStatus.PENDING, bobAccount.findOrder(bobOrder.orderId()).status());
+        assertEquals(5000, aliceAccount.getReservedBalance());
+    }
+
+    @Test
+    void matchingInFIFOOrdering() {
+        Account aliceAccount = new Account("Alice");
+        Account bobAccount = new Account("Bob");
+
+        Map<Long, Account> accountMap = new HashMap<>();
+        accountMap.put(aliceAccount.getAccountId(), aliceAccount);
+        accountMap.put(bobAccount.getAccountId(), bobAccount);
+
+        aliceAccount.deposit(10000.0);
+
+        String symbol = "VOO";
+        int qty = 5;
+        OrderBook orderBook = new OrderBook(symbol);
+        Order aliceFirstOrder = aliceAccount.createOrder(symbol, OrderSide.BUY, qty, 1000.0);
+        Order aliceSecondOrder = aliceAccount.createOrder(symbol, OrderSide.BUY, qty, 1000.0);
+        orderBook.enqueueOrder(aliceFirstOrder);
+        orderBook.enqueueOrder(aliceSecondOrder);
+
+        Order bobOrder = bobAccount.createOrder(symbol, OrderSide.SELL, qty, 990.0);
+        orderBook.enqueueOrder(bobOrder);
+
+        MatchingEngine matchingEngine = new MatchingEngine();
+
+        TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
+        TreeMap<Double, Queue<Long>> askOrders = orderBook.getAsks();
+
+        Queue<Long> bidQueue = bidOrders.get(aliceSecondOrder.price());
+
+        // Place bid order in same price, first order should be filled, second order still remain in the bid queue
+        assertTrue(matchingEngine.match(orderBook, accountMap));
+        assertFalse(bidOrders.isEmpty());
+        assertTrue(askOrders.isEmpty());
+        assertEquals(aliceSecondOrder.orderId(), bidQueue.peek());
+        assertEquals(OrderStatus.FILLED, aliceAccount.findOrder(aliceFirstOrder.orderId()).status());
+        assertEquals(OrderStatus.PENDING, aliceAccount.findOrder(aliceSecondOrder.orderId()).status());
+        assertEquals(OrderStatus.FILLED, bobAccount.findOrder(bobOrder.orderId()).status());
+        assertEquals(5000.0, aliceAccount.getReservedBalance());
+    }
+
+    @Test
+    void matchingBestBid() {
+        Account aliceAccount = new Account("Alice");
+        Account bobAccount = new Account("Bob");
+
+        Map<Long, Account> accountMap = new HashMap<>();
+        accountMap.put(aliceAccount.getAccountId(), aliceAccount);
+        accountMap.put(bobAccount.getAccountId(), bobAccount);
+
+        aliceAccount.deposit(10000.0);
+
+        String symbol = "VOO";
+        int qty = 5;
+        OrderBook orderBook = new OrderBook(symbol);
+        Order aliceFirstOrder = aliceAccount.createOrder(symbol, OrderSide.BUY, qty, 1000.0);
+        Order aliceSecondOrder = aliceAccount.createOrder(symbol, OrderSide.BUY, qty, 999.0);
+        orderBook.enqueueOrder(aliceFirstOrder);
+        orderBook.enqueueOrder(aliceSecondOrder);
+
+        Order bobOrder = bobAccount.createOrder(symbol, OrderSide.SELL, qty, 990.0);
+        orderBook.enqueueOrder(bobOrder);
+
+        MatchingEngine matchingEngine = new MatchingEngine();
+
+        TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
+        TreeMap<Double, Queue<Long>> askOrders = orderBook.getAsks();
+
+        assertTrue(matchingEngine.match(orderBook, accountMap));
+        assertFalse(bidOrders.isEmpty());
+        assertTrue(askOrders.isEmpty());
+        assertTrue(bidOrders.containsKey(999.0));
+        assertEquals(OrderStatus.FILLED, aliceAccount.findOrder(aliceFirstOrder.orderId()).status());
+        assertEquals(OrderStatus.PENDING, aliceAccount.findOrder(aliceSecondOrder.orderId()).status());
+        assertEquals(OrderStatus.FILLED, bobAccount.findOrder(bobOrder.orderId()).status());
+        assertEquals(4995.0, aliceAccount.getReservedBalance());
+    }
+}

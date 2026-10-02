@@ -61,6 +61,13 @@ public class OrderBook {
 
     public void dequeueOrder(Order order) {
         TreeMap<Double, Queue<Long>> book = order.side().equals(OrderSide.BUY) ? bids : asks;
+
+        if (!book.containsKey(order.price())) {
+            System.out.printf("ERROR: Order #%d is not on the %s %s book @ $%.2f%n",
+                    order.orderId(), order.symbol(), order.side(), order.price());
+            return;
+        }
+
         Queue<Long> orderQueue = book.get(order.price());
 
         if (!orderQueue.contains(order.orderId())) {

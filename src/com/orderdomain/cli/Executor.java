@@ -59,8 +59,8 @@ public class Executor {
                     int qty = Integer.parseInt(commandsList[3]);
                     double price = Double.parseDouble(commandsList[4]);
 
-                    createOrder(symbol, side, qty, price);
-                    matchingOrder(symbol);
+                    boolean isCreateOrderSuccess = createOrder(symbol, side, qty, price);
+                    if (isCreateOrderSuccess) matchingOrder(symbol);
                 }
                 case "CANCEL_ORDER" -> {
                     long orderId = Long.parseLong(commandsList[1]);
@@ -157,20 +157,20 @@ public class Executor {
         }
     }
 
-    private void createOrder(String symbol, OrderSide side, int qty, double price) {
+    private boolean createOrder(String symbol, OrderSide side, int qty, double price) {
         if(side == null) {
             System.out.println("ERROR: Side must be BUY or SELL.");
-            return;
+            return false;
         }
 
         Account account = accountMap.get(selectedAccountId);
 
         Order order = account.createOrder(symbol, side, qty, price);
-        if (order != null) {
-            System.out.printf("SUCCESS: com.orderdomain.model.Order #%d Created [%s %d %s @ $%.2f] | Reserved: $%.2f%n",
-                    order.orderId(), order.side(), order.quantity(),
-                    order.symbol(), order.price(), account.getReservedBalance());
-        }
+        if (order == null) return false;
+
+        System.out.printf("SUCCESS: com.orderdomain.model.Order #%d Created [%s %d %s @ $%.2f] | Reserved: $%.2f%n",
+                order.orderId(), order.side(), order.quantity(),
+                order.symbol(), order.price(), account.getReservedBalance());
 
         if (orderBookMap.containsKey(order.symbol())) {
             // Order book exist
@@ -182,6 +182,8 @@ public class Executor {
             orderBook.enqueueOrder(order);
             orderBookMap.put(order.symbol(), orderBook);
         }
+
+        return true;
     }
 
     private void cancelOrder(long orderId) {
