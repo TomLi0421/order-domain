@@ -69,13 +69,9 @@ class OrderBookTest {
         orderBook.enqueueOrder(secondOrder);
         orderBook.enqueueOrder(thirdOrder);
 
-        TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
-        Queue<Long> bidQueue = bidOrders.get(bidPrice);
+        List<Long> ids = new ArrayList<>(orderBook.getBids().get(bidPrice));
 
-        // Check is it FIFO
-        assertEquals(firstOrder.orderId(), bidQueue.poll());
-        assertEquals(secondOrder.orderId(), bidQueue.poll());
-        assertEquals(thirdOrder.orderId(), bidQueue.poll());
+        assertEquals(List.of(firstOrder.orderId(), secondOrder.orderId(), thirdOrder.orderId()), ids);
     }
 
     @Test
@@ -149,17 +145,13 @@ class OrderBookTest {
     @Test
     void cancelAskOrders() {
         OrderBook orderBook = new OrderBook("VOO");
-        Order order = new Order(1001, "VOO", OrderSide.BUY,
+        Order order = new Order(1001, "VOO", OrderSide.SELL,
                 5, 1000, System.currentTimeMillis());
 
         orderBook.enqueueOrder(order);
         assertTrue(orderBook.dequeueOrder(order));
 
-        orderBook.dequeueOrder(order);
-
-        TreeMap<Double, Queue<Long>> askOrders = orderBook.getAsks();
-        assertFalse(askOrders.containsKey(1000.0));
-        assertTrue(askOrders.isEmpty());
+        assertFalse(orderBook.getAsks().containsKey(1000.0));
     }
 
     @Test

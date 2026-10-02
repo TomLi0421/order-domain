@@ -219,8 +219,13 @@ public class Executor {
             return;
         }
 
-        System.out.printf("SUCCESS: Price $%.2f removed from the %s %s book.%n",
-                order.price(), order.symbol(), order.side());
+        boolean levelRemains = order.side().equals(OrderSide.BUY)
+                ? orderBook.getBids().containsKey(order.price())
+                : orderBook.getAsks().containsKey(order.price());
+        if (!levelRemains) {
+            System.out.printf("SUCCESS: Price $%.2f removed from the %s %s book.%n",
+                    order.price(), order.symbol(), order.side());
+        }
 
         if (orderBook.getBids().isEmpty() && orderBook.getAsks().isEmpty())
             orderBookMap.remove(order.symbol());
@@ -259,13 +264,12 @@ public class Executor {
             return;
         }
 
-        boolean isContinueMatchOrder = true;
-        while (isContinueMatchOrder) {
+        while (true) {
             OrderBook orderBook = orderBookMap.get(symbol);
-            isContinueMatchOrder = matchingEngine.match(orderBook, accountMap);
-
-            if (!isContinueMatchOrder) {
-                System.out.println("ERROR: Unable to match. Bid or ask order was not found.");
+            if (!matchingEngine.match(orderBook, accountMap)) {
+                if (restingOrdersMissing(orderBook)) {
+                    System.out.println("ERROR: Unable to match. Bid or ask order was not found.");
+                }
                 break;
             }
 
@@ -276,6 +280,21 @@ public class Executor {
                     trade.buyOrderId(), trade.buyerAccountId(),
                     trade.sellOrderId(), trade.sellerAccountId());
         }
+    }
+
+    private boolean restingOrdersMissing(OrderBook orderBook) {
+        if (orderBook.getBids().isEmpty() || orderBook.getAsks().isEmpty()) return false;
+
+        double bid = orderBook.getBids().firstKey();
+        double ask = orderBook.getAsks().firstKey();
+        if (bid < ask) return false;
+
+        Long bidOrderId = orderBook.getBids().get(bid).peek();
+        Long askOrderId = orderBook.getAsks().get(ask).peek();
+        if (bidOrderId == null || askOrderId == null) return true;
+
+        Map<Long, Order> orderMap = matchingEngine.getOrderMap();
+        return !orderMap.containsKey(bidOrderId) || !orderMap.containsKey(askOrderId);
     }
 
     private void printAllTrades() {

@@ -143,15 +143,17 @@ class MatchingEngineTest {
 
         aliceAccount.deposit(10000.0);
 
+        MatchingEngine matchingEngine = new MatchingEngine();
+
         String symbol = "VOO";
         OrderBook orderBook = new OrderBook(symbol);
         Order aliceOrder = aliceAccount.createOrder(symbol, OrderSide.BUY, 5, 1000.0);
+        matchingEngine.getOrderMap().put(aliceOrder.orderId(), aliceOrder);
         orderBook.enqueueOrder(aliceOrder);
 
         Order bobOrder = bobAccount.createOrder(symbol, OrderSide.SELL, 4, 990.0);
+        matchingEngine.getOrderMap().put(bobOrder.orderId(), bobOrder);
         orderBook.enqueueOrder(bobOrder);
-
-        MatchingEngine matchingEngine = new MatchingEngine();
 
         TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
         TreeMap<Double, Queue<Long>> askOrders = orderBook.getAsks();
