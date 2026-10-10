@@ -107,8 +107,6 @@ public class Account {
         } else {
             cashBalance += settleAmount;
         }
-
-        orders.get(order.orderId());
     }
 
     public Order cancelOrder(long orderId) {

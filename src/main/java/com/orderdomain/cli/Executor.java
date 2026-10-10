@@ -92,6 +92,10 @@ public class Executor {
 
     private void printBalance() {
         Account account = orderService.account(selectedAccountId);
+        if (account == null) {
+            System.out.println("ERROR: No account selected. Use SWITCH_ACCOUNT <accountId>.");
+            return;
+        }
         double total = account.getCashBalance() + account.getReservedBalance();
         System.out.printf(
                 "com.orderdomain.model.Account #%d [%s] | Available: $%.2f | Reserved: $%.2f | Total: $%.2f%n",
@@ -191,9 +195,14 @@ public class Executor {
     }
 
     private void accountStatus() {
+        Account account = orderService.account(selectedAccountId);
+        if (account == null) {
+            System.out.println("ERROR: No account selected. Use SWITCH_ACCOUNT <accountId>.");
+            return;
+        }
+
         printBalance();
 
-        Account account = orderService.account(selectedAccountId);
         Map<Long, Order> orders = account.getOrders();
 
         if (orders.isEmpty()) {
