@@ -40,25 +40,16 @@ public class Account {
     }
 
     public boolean deposit(double amount) {
-        if (amount <= 0) {
-            System.out.println("ERROR: Deposit amount must be greater than zero.");
-            return false;
-        }
+        if (amount <= 0) return false;
 
         cashBalance += amount;
         return true;
     }
 
     public boolean reserveFunds(double amount) {
-        if (amount < 0) {
-            System.out.println("ERROR: Amount cannot be negative.");
-            return false;
-        }
+        if (amount < 0) return false;
 
-        if (amount > cashBalance) {
-            System.out.printf("ERROR: Insufficient available funds. Required: $%.2f, Available: $%.2f\n", amount, cashBalance);
-            return false;
-        }
+        if (amount > cashBalance) return false;
 
         cashBalance -= amount;
         reservedBalance += amount;
@@ -66,15 +57,10 @@ public class Account {
     }
 
     public void releaseFunds(double amount) {
-        if (amount < 0) {
-            System.out.println("ERROR: Amount cannot be negative.");
-            return;
-        }
+        if (amount < 0) return;
 
-        if (amount > reservedBalance) {
-            System.out.printf("ERROR: Insufficient reserved funds. Required: $%.2f, Reserved: $%.2f%n", amount, reservedBalance);
-            return;
-        }
+
+        if (amount > reservedBalance) return;
 
         reservedBalance -= amount;
         cashBalance += amount;
@@ -82,35 +68,22 @@ public class Account {
     }
 
     public void deductReserved(double amount) {
-        if (amount < 0) {
-            System.out.println("ERROR: Amount cannot be negative.");
-            return;
-        }
+        if (amount < 0) return;
 
-        if (amount > reservedBalance) {
-            System.out.printf("ERROR: Insufficient reserved funds. Required: $%.2f, Reserved: $%.2f%n", amount, reservedBalance);
-            return;
-        }
+        if (amount > reservedBalance) return;
 
         reservedBalance -= amount;
     }
 
     public Order createOrder(String symbol, OrderSide side, int qty, double price) {
-        if (qty <= 0 || price <= 0) {
-            System.out.println("ERROR: Quantity and Price must be greater than zero.");
-            return null;
-        }
+        if (qty <= 0 || price <= 0) return null;
 
-        if (!side.equals(OrderSide.BUY) && !side.equals(OrderSide.SELL)) {
-            System.out.println("ERROR: Side must be BUY or SELL.");
-            return null;
-        }
+
+        if (!side.equals(OrderSide.BUY) && !side.equals(OrderSide.SELL)) return null;
 
         if (side.equals(OrderSide.BUY)) {
             double totalCost = qty * price;
-            if (!reserveFunds(totalCost)) {
-                return null;
-            }
+            if (!reserveFunds(totalCost)) return null;
         }
 
         Order order = new Order(accountId, symbol, side, qty, price, System.currentTimeMillis());

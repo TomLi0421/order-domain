@@ -44,6 +44,7 @@ public class OrderService {
 
     public Order createOrder(long accountId, String symbol, OrderSide side, int qty, double price) {
         Account account = accountMap.get(accountId);
+        if (account == null) return null;
 
         Order order = account.createOrder(symbol, side, qty, price);
         if (order == null) return null;
@@ -51,8 +52,6 @@ public class OrderService {
         // Register order link with the account
         orderBookMap.computeIfAbsent(symbol, s -> new OrderBook(s)).enqueueOrder(order);
         matchingEngine.getOrderMap().put(order.orderId(), order);
-
-        match(symbol);
 
         return order;
     }
@@ -95,7 +94,7 @@ public class OrderService {
         return orderBookMap.get(symbol);
     }
 
-    public void printAllTrades() {
-        matchingEngine.printAllTrades();
+    public List<Trade> getAllTrades() {
+        return matchingEngine.getTrades();
     }
 }

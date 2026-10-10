@@ -70,7 +70,10 @@ public class Executor {
                     String symbol = commandsList[1];
                     showOrderbook(symbol);
                 }
-                case "TRADES" -> orderService.printAllTrades();
+                case "TRADES" -> {
+                    List<Trade> trades = orderService.getAllTrades();
+                    printAllTrades(trades);
+                }
                 case "HELP" -> showCommandMenu();
                 case "EXIT" -> {
                     System.out.println("Shutting down com.orderdomain.model.Order Domain CLI. Goodbye!");
@@ -220,6 +223,21 @@ public class Executor {
         for (Trade trade: trades) {
             System.out.printf(
                     "SUCCESS: Trade #%d %s %d @ $%.2f | Buy order #%d (account #%d), sell order #%d (account #%d)%n",
+                    trade.tradeId(), trade.symbol(), trade.quantity(), trade.price(),
+                    trade.buyOrderId(), trade.buyerAccountId(),
+                    trade.sellOrderId(), trade.sellerAccountId());
+        }
+    }
+
+    public void printAllTrades(List<Trade> trades) {
+        if (trades.isEmpty()) {
+            System.out.println("No trades.");
+            return;
+        }
+
+        for (Trade trade : trades) {
+            System.out.printf(
+                    "Trade #%d %s %d @ $%.2f | Buy order #%d (account #%d), sell order #%d (account #%d)%n",
                     trade.tradeId(), trade.symbol(), trade.quantity(), trade.price(),
                     trade.buyOrderId(), trade.buyerAccountId(),
                     trade.sellOrderId(), trade.sellerAccountId());

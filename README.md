@@ -88,6 +88,7 @@ SHOW_BOOK AAPL
 - Only the front order at the best bid and the best ask is considered.
 - Only PENDING orders can be cancelled or filled.
 - Unknown ids, non-positive amounts, and a missing book print an error. The CLI does not crash.
+- `Account` does not print. `deposit` returns `false`, and `createOrder` returns `null`, when the amount, quantity, price, or side is invalid or cash is short. `Executor` prints the error after `OrderService` returns that result.
 
 ## Layout
 
