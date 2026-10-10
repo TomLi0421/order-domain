@@ -14,6 +14,8 @@ java -jar target/order-domain-1.0-SNAPSHOT.jar
 
 `./mvnw test` runs `AccountTest`, `OrderBookTest`, and `MatchingEngineTest` (JUnit Jupiter 6). `package` writes the CLI jar. Its manifest main class is `com.orderdomain.Main`. Build output stays in `target/`, which is gitignored.
 
+`Main` builds `OrderService` and passes it to `Executor`. The CLI only parses lines and prints. Deposits, orders, cancels, and matches go through `OrderService`. `createOrder` rests the order and runs the matcher once. `CREATE_ORDER` prints the trades from that call. It does not match a second time.
+
 The session starts with two accounts: Alice (`1001`) and Bob (`1002`). Type `HELP` for commands. Input is case-insensitive.
 
 ## Commands
@@ -100,7 +102,8 @@ src/main/java/com/orderdomain/
 ├── model/Trade.java          (record)
 └── service/
     ├── OrderBook.java
-    └── MatchingEngine.java
+    ├── MatchingEngine.java
+    └── OrderService.java     (deposit, create, cancel, match)
 src/test/java/com/orderdomain/
 ├── model/AccountTest.java
 └── service/
@@ -108,7 +111,7 @@ src/test/java/com/orderdomain/
     └── MatchingEngineTest.java
 ```
 
-Orders live on the account. The book stores price levels and order ids only.
+Orders live on the account. The book stores price levels and order ids only. `OrderService` owns the account map, one book per symbol, and the matcher. `Executor` reads those through `OrderService` and does not write the book itself.
 
 ## Not in this phase
 

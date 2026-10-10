@@ -3,6 +3,7 @@ package com.orderdomain;
 import com.orderdomain.cli.Executor;
 import com.orderdomain.model.Account;
 import com.orderdomain.service.MatchingEngine;
+import com.orderdomain.service.OrderService;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -20,8 +21,9 @@ public class Main {
         accountMap.put(bobAccount.getAccountId(), bobAccount);
 
         MatchingEngine matchingEngine = new MatchingEngine();
+        OrderService orderService = new OrderService(accountMap, matchingEngine);
 
-        Executor executor = new Executor(accountMap, matchingEngine);
+        Executor executor = new Executor(orderService);
         executor.init();
 
         Scanner scanner = new Scanner(System.in);

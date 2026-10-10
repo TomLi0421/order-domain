@@ -1,0 +1,101 @@
+package com.orderdomain.service;
+
+import com.orderdomain.enums.OrderSide;
+import com.orderdomain.model.Account;
+import com.orderdomain.model.Order;
+import com.orderdomain.model.Trade;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public class OrderService {
+
+    // The account list should only have one buyer and one seller
+    private Map<Long, Account> accountMap;
+    private Map<String, OrderBook> orderBookMap; // Symbol -> OrderBook
+    private MatchingEngine matchingEngine;
+
+    public OrderService(Map<Long, Account> accountMap, MatchingEngine matchingEngine) {
+        this.accountMap = accountMap;
+        this.orderBookMap = new HashMap<>();
+        this.matchingEngine = matchingEngine;
+    }
+
+    public Map<Long, Account> getAccountMap() {
+        return accountMap;
+    }
+
+    public Account account(long accountId) {
+        return accountMap.get(accountId);
+    }
+
+    public boolean switchAccount(long accountId) {
+        return accountMap.containsKey(accountId);
+    }
+
+    public boolean deposit(long accountId, double amount) {
+        Account account = accountMap.get(accountId);
+        if (account == null || amount <= 0) return false;
+        account.deposit(amount);
+        return true;
+    }
+
+    public Order createOrder(long accountId, String symbol, OrderSide side, int qty, double price) {
+        Account account = accountMap.get(accountId);
+
+        Order order = account.createOrder(symbol, side, qty, price);
+        if (order == null) return null;
+
+        // Register order link with the account
+        orderBookMap.computeIfAbsent(symbol, s -> new OrderBook(s)).enqueueOrder(order);
+        matchingEngine.getOrderMap().put(order.orderId(), order);
+
+        match(symbol);
+
+        return order;
+    }
+
+    public Order cancelOrder(long accountId, long orderId) {
+        Account account = accountMap.get(accountId);
+        if (account == null) return null;
+
+        Order order = account.cancelOrder(orderId);
+        if (order == null) return null;
+
+        OrderBook orderBook = orderBookMap.get(order.symbol());
+        if (orderBook == null) return null;
+
+        boolean removed = orderBook.dequeueOrder(order);
+        if (!removed) return null;
+
+        // clean up empty book
+        if (orderBook.getBids().isEmpty() && orderBook.getAsks().isEmpty()) {
+            orderBookMap.remove(order.symbol());
+        }
+
+        return order;
+    }
+
+    public List<Trade> match(String symbol) {
+        OrderBook orderBook = orderBookMap.get(symbol);
+        if (orderBook == null) return List.of();
+
+        List<Trade> produced = new ArrayList<>();
+        while (matchingEngine.match(orderBook, accountMap)) {
+            Trade trade = matchingEngine.getTrades().getLast();
+            produced.add(trade);
+        }
+
+        return produced;
+    }
+
+    public OrderBook getOrderBook(String symbol) {
+        return orderBookMap.get(symbol);
+    }
+
+    public void printAllTrades() {
+        matchingEngine.printAllTrades();
+    }
+}
