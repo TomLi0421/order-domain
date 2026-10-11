@@ -4,15 +4,16 @@ Two-account Java CLI for a paper limit order book. Alice and Bob place orders, t
 
 ## Run
 
-Java 21 or newer. `Executor` calls `List.getLast()`, and the Maven compiler release is 21. From the repo root, `./mvnw` downloads Maven 3.8.7 on first use.
+Java 21 or newer. `Executor` calls `List.getLast()`, and the Maven compiler release is 21. The app is Spring Boot **4.1.1** (`spring-boot-starter-webmvc`). From the repo root, `./mvnw` downloads Maven 3.8.7 on first use.
 
 ```bash
 ./mvnw test
+./mvnw spring-boot:run
 ./mvnw package
 java -jar target/order-domain-1.0-SNAPSHOT.jar
 ```
 
-`./mvnw test` runs `AccountTest`, `OrderBookTest`, and `MatchingEngineTest` (JUnit Jupiter 6). `package` writes the CLI jar. Its manifest main class is `com.orderdomain.Main`. Build output stays in `target/`, which is gitignored.
+`./mvnw test` runs `AccountTest`, `OrderBookTest`, `MatchingEngineTest`, and `OrderDomainApplicationTests` (JUnit Jupiter 6 via `spring-boot-starter-webmvc-test`). `spring-boot:run` and the packaged jar start `com.orderdomain.OrderDomainApplication`. The CLI remains `com.orderdomain.Main`. Build output stays in `target/`, which is gitignored.
 
 `Main` builds `OrderService` and passes it to `Executor`. The CLI only parses lines and prints. Deposits, orders, cancels, and matches go through `OrderService`. `createOrder` rests the order and runs the matcher once. `CREATE_ORDER` prints the trades from that call. It does not match a second time.
 
