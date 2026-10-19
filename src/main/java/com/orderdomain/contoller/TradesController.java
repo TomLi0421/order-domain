@@ -24,9 +24,8 @@ public class TradesController {
         return orderService.getAllTrades();
     }
 
-    // TODO: support get trade by symbol
     @GetMapping("/{symbol}")
     public List<Trade> getAllTradesBySymbol(@PathVariable String symbol) {
-        return orderService.getAllTrades();
+        return orderService.getAllTrades(symbol);
     }
 }

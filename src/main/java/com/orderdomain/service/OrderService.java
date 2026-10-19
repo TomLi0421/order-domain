@@ -97,4 +97,11 @@ public class OrderService {
     public List<Trade> getAllTrades() {
         return matchingEngine.getTrades();
     }
+
+    public List<Trade> getAllTrades(String symbol) {
+        return matchingEngine.getTrades()
+                .stream()
+                .filter(trade -> trade.symbol().equals(symbol))
+                .toList();
+    }
 }

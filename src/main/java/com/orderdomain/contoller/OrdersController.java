@@ -2,12 +2,15 @@ package com.orderdomain.contoller;
 
 import com.orderdomain.dto.request.CancelOrderRequest;
 import com.orderdomain.dto.request.CreateOrderRequest;
+import com.orderdomain.dto.response.CreateOrderResponse;
 import com.orderdomain.model.Order;
+import com.orderdomain.model.Trade;
 import com.orderdomain.service.OrderService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -35,7 +38,11 @@ public class OrdersController {
                     .body(Map.of("status", 400, "message", "Unable to create order"));
         }
 
-        return ResponseEntity.ok(order);
+        // Do the auto matching
+        List<Trade> trades = orderService.match(order.symbol());
+        CreateOrderResponse response = new CreateOrderResponse(trades, order);
+
+        return ResponseEntity.ok(response);
     }
 
     @DeleteMapping("/{orderId}")
