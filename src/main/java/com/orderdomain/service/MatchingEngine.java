@@ -3,9 +3,11 @@ package com.orderdomain.service;
 import com.orderdomain.model.Account;
 import com.orderdomain.model.Order;
 import com.orderdomain.model.Trade;
+import org.springframework.stereotype.Component;
 
 import java.util.*;
 
+@Component
 public class MatchingEngine {
     private List<Trade> trades;
     private Map<Long, Order> orderMap; // orderId -> order

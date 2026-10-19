@@ -14,7 +14,7 @@ public class Main {
         // Buyer
         Account aliceAccount = new Account("Alice");
         // Seller
-        Account bobAccount = new Account(("Bob"));
+        Account bobAccount = new Account("Bob");
 
         Map<Long, Account> accountMap = new HashMap<>();
         accountMap.put(aliceAccount.getAccountId(), aliceAccount);
