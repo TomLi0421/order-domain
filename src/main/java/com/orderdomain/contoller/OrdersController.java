@@ -4,13 +4,12 @@ import com.orderdomain.dto.request.CancelOrderRequest;
 import com.orderdomain.dto.request.CreateOrderRequest;
 import com.orderdomain.dto.response.CreateOrderResponse;
 import com.orderdomain.model.Order;
-import com.orderdomain.model.Trade;
 import com.orderdomain.service.OrderService;
+import com.orderdomain.service.PlacedOrder;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -30,17 +29,15 @@ public class OrdersController {
                     .body(Map.of("status", 404, "message", "Unknown account"));
         }
 
-        Order order = orderService.createOrder(request.accountId(), request.symbol(), request.side(),
+        PlacedOrder placedOrder = orderService.createOrder(request.accountId(), request.symbol(), request.side(),
                 request.quantity(), request.price());
 
-        if (order == null) {
+        if (placedOrder.order() == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(Map.of("status", 400, "message", "Unable to create order"));
         }
 
-        // Do the auto matching
-        List<Trade> trades = orderService.match(order.symbol());
-        CreateOrderResponse response = new CreateOrderResponse(trades, order);
+        CreateOrderResponse response = new CreateOrderResponse(placedOrder.trades(), placedOrder.order());
 
         return ResponseEntity.ok(response);
     }

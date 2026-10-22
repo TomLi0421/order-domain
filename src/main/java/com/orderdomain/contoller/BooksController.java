@@ -6,7 +6,6 @@ import com.orderdomain.model.Trade;
 import com.orderdomain.service.MatchingEngine;
 import com.orderdomain.service.OrderBook;
 import com.orderdomain.service.OrderService;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -30,13 +29,12 @@ public class BooksController {
     @GetMapping("/{symbol}")
     public ResponseEntity<?> getOrderBook(@PathVariable String symbol) {
         OrderBook orderBook = orderService.getOrderBook(symbol);
+        OrderBookResponse response = new OrderBookResponse(symbol, new HashMap<>(), new HashMap<>());
 
         if (orderBook == null) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(Map.of("status", 400, "message", "Order book does not exist"));
+            return ResponseEntity.ok(response);
         }
 
-        OrderBookResponse response = new OrderBookResponse(symbol, new HashMap<>(), new HashMap<>());
         for (Map.Entry<Double, Queue<Long>> level: orderBook.getBids().entrySet()) {
             HashMap<Long, Integer> ordersAtPrice = new HashMap<>();
             for (Long orderId: level.getValue()) {

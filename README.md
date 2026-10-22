@@ -1,10 +1,10 @@
 # order-domain
 
-Two-account Java CLI for a paper limit order book. Alice and Bob place orders, the book keeps price-time priority, and each `CREATE_ORDER` runs the matcher for that symbol.
+Two-account paper limit order book. Alice (`1001`) and Bob (`1002`) place orders; the book keeps price-time priority. `OrderService.createOrder` rests the order and auto-matches that symbol once. The same service backs the CLI and the Spring Boot REST API.
 
 ## Run
 
-Java 21 or newer. `Executor` calls `List.getLast()`, and the Maven compiler release is 21. The app is Spring Boot **4.1.1** (`spring-boot-starter-webmvc`). From the repo root, `./mvnw` downloads Maven 3.8.7 on first use.
+Java **25** or newer. `Executor` calls `List.getLast()`, and the Maven compiler release is **25**. The app is Spring Boot **4.1.1** (`spring-boot-starter-webmvc`). From the repo root, `./mvnw` downloads Maven 3.8.7 on first use.
 
 ```bash
 ./mvnw test
@@ -13,20 +13,80 @@ Java 21 or newer. `Executor` calls `List.getLast()`, and the Maven compiler rele
 java -jar target/order-domain-1.0-SNAPSHOT.jar
 ```
 
-`./mvnw test` runs `AccountTest`, `OrderBookTest`, `MatchingEngineTest`, and `OrderDomainApplicationTests` (JUnit Jupiter 6 via `spring-boot-starter-webmvc-test`). `spring-boot:run` and the packaged jar start `com.orderdomain.OrderDomainApplication`. The CLI remains `com.orderdomain.Main`. Build output stays in `target/`, which is gitignored.
+`./mvnw test` runs `AccountTest`, `OrderBookTest`, `MatchingEngineTest`, and `OrderDomainApplicationTests` (JUnit Jupiter 6 via `spring-boot-starter-webmvc-test`). `spring-boot:run` and the packaged jar start `com.orderdomain.OrderDomainApplication` on port **8080**. The CLI remains `com.orderdomain.Main` (run that class directly for the interactive demo). Build output stays in `target/`, which is gitignored.
 
-`Main` builds `OrderService` and passes it to `Executor`. The CLI only parses lines and prints. Deposits, orders, cancels, and matches go through `OrderService`. `createOrder` rests the order and runs the matcher once. `CREATE_ORDER` prints the trades from that call. It does not match a second time.
+`AppConfig` seeds Alice and Bob and exposes `OrderService` as a bean. `MatchingEngine` is a `@Component`. Controllers and the CLI both call `OrderService`; they only parse input and print or map HTTP status.
 
-The session starts with two accounts: Alice (`1001`) and Bob (`1002`). Type `HELP` for commands. Input is case-insensitive.
+## REST API
 
-## Commands
+Base path: `/api/v1`. Seeded accounts are Alice (`1001`) and Bob (`1002`). Money is JSON numbers (`double`). Failed writes return 4xx JSON `{"status":…,"message":…}`.
+
+| Method | Path | Behaviour |
+|---|---|---|
+| `GET` | `/accounts` | List Alice and Bob |
+| `GET` | `/accounts/{id}` | One account (balance and orders). Unknown id → 404 |
+| `POST` | `/accounts/{id}/deposits` | Body `{"amount":10000}`. Rejects non-positive amount |
+| `POST` | `/orders` | Body `accountId`, `symbol`, `side`, `quantity`, `price`. Rests, auto-matches once, returns `{trades, order}` |
+| `DELETE` | `/orders/{orderId}` | Body `{"accountId":1001}`. Cancel a PENDING order owned by that account |
+| `GET` | `/books/{symbol}` | Asks and bids. Each price maps order id → quantity. Unknown symbol → empty book |
+| `POST` | `/books/{symbol}/match` | Explicit match loop (same as CLI `MATCH_ORDERS`). Returns trades from that call, possibly empty |
+| `GET` | `/trades` | Session trade tape |
+| `GET` | `/trades/{symbol}` | Tape filtered by symbol |
+
+### Crossing demo (curl)
+
+Alice rests a buy. Bob sells through that price. The second `POST /orders` matches immediately at the resting buy price, **150**.
+
+```bash
+curl -s -X POST http://localhost:8080/api/v1/accounts/1001/deposits \
+  -H 'Content-Type: application/json' \
+  -d '{"amount":10000}'
+
+curl -s -X POST http://localhost:8080/api/v1/orders \
+  -H 'Content-Type: application/json' \
+  -d '{"accountId":1001,"symbol":"AAPL","side":"BUY","quantity":10,"price":150}'
+
+curl -s -X POST http://localhost:8080/api/v1/orders \
+  -H 'Content-Type: application/json' \
+  -d '{"accountId":1002,"symbol":"AAPL","side":"SELL","quantity":10,"price":149}'
+
+curl -s http://localhost:8080/api/v1/books/AAPL
+curl -s http://localhost:8080/api/v1/trades
+curl -s http://localhost:8080/api/v1/accounts/1001
+curl -s http://localhost:8080/api/v1/accounts/1002
+```
+
+Expect one trade at **150**, empty bid/ask at those levels, Alice charged `1500` from reserved, Bob's available cash up by `1500`, both orders `FILLED`.
+
+### Non-crossing demo (curl)
+
+```bash
+curl -s -X POST http://localhost:8080/api/v1/orders \
+  -H 'Content-Type: application/json' \
+  -d '{"accountId":1001,"symbol":"AAPL","side":"BUY","quantity":10,"price":148}'
+
+curl -s -X POST http://localhost:8080/api/v1/orders \
+  -H 'Content-Type: application/json' \
+  -d '{"accountId":1002,"symbol":"AAPL","side":"SELL","quantity":10,"price":150}'
+
+curl -s -X POST http://localhost:8080/api/v1/books/AAPL/match
+curl -s http://localhost:8080/api/v1/books/AAPL
+```
+
+Both orders rest. The match endpoint returns no trades. The book still shows both sides.
+
+## CLI
+
+Run `com.orderdomain.Main`. Type `HELP` for commands. Input is case-insensitive.
+
+`OrderService.createOrder` returns a `PlacedOrder` (the new order plus trades from that one auto-match). The CLI prints those trades and does not call match again. `MATCH_ORDERS` still runs an explicit match for the non-crossing case.
 
 | Command | Behaviour |
 |---|---|
 | `SWITCH_ACCOUNT <accountId>` | Choose which account the next `DEPOSIT`, `CREATE_ORDER`, `CANCEL_ORDER`, `BALANCE`, and `STATUS` use |
 | `DEPOSIT <amount>` | Add cash to the selected account's available balance |
 | `BALANCE` | Show available, reserved, and total cash |
-| `CREATE_ORDER <symbol> <side> <qty> <price>` | Place a PENDING order, rest it on that symbol's book, then match. BUY reserves `qty × price`. SELL does not check holdings |
+| `CREATE_ORDER <symbol> <side> <qty> <price>` | Place a PENDING order, rest it, auto-match once. BUY reserves `qty × price`. SELL does not check holdings |
 | `CANCEL_ORDER <orderId>` | Cancel a PENDING order on the selected account and remove it from the book. BUY reserved cash returns to available |
 | `MATCH_ORDERS <symbol>` | Run the matcher again. `CREATE_ORDER` already does this for the new order's symbol |
 | `SHOW_BOOK <symbol>` | Print asks high to low, then bids high to low. Each level lists order ids in FIFO order |
@@ -35,9 +95,7 @@ The session starts with two accounts: Alice (`1001`) and Bob (`1002`). Type `HEL
 | `HELP` | List commands |
 | `EXIT` | Quit |
 
-## Demo
-
-Alice rests a buy. Bob then sells through that price. The second `CREATE_ORDER` matches immediately at the resting buy price, **150**.
+### CLI crossing demo
 
 ```text
 SWITCH_ACCOUNT 1001
@@ -61,7 +119,7 @@ BIDS
   $150.00 | orders: [1]
 ```
 
-Bob's `CREATE_ORDER` prints:
+Bob's `CREATE_ORDER` prints a trade line like:
 
 ```text
 SUCCESS: Trade #1 AAPL 10 @ $150.00 | Buy order #1 (account #1001), sell order #2 (account #1002)
@@ -71,7 +129,7 @@ SUCCESS: Trade #1 AAPL 10 @ $150.00 | Buy order #1 (account #1001), sell order #
 
 If the sell had been resting and the buy arrived later, the trade price would be the sell's price. When the buyer's limit is above that price, the unused reserve returns to available cash.
 
-Prices that do not cross stay on the book. The automatic match on `CREATE_ORDER` changes nothing:
+### CLI non-crossing demo
 
 ```text
 SWITCH_ACCOUNT 1001
@@ -88,33 +146,45 @@ SHOW_BOOK AAPL
 - The trade price is the resting order's limit (the order that was already on the book).
 - Only the front order at the best bid and the best ask is considered.
 - Only PENDING orders can be cancelled or filled.
-- Unknown ids, non-positive amounts, and a missing book print an error. The CLI does not crash.
-- `Account` does not print. `deposit` returns `false`, and `createOrder` returns `null`, when the amount, quantity, price, or side is invalid or cash is short. `Executor` prints the error after `OrderService` returns that result.
+- Unknown ids, non-positive amounts, and a missing book print an error on the CLI. Controllers map failures to 4xx JSON. The process does not crash.
+- `Account` does not print. `deposit` returns `false`, and `createOrder` fails, when the amount, quantity, price, or side is invalid or cash is short. `Executor` prints the error after `OrderService` returns that result.
 
 ## Layout
 
 ```text
 src/main/java/com/orderdomain/
-├── Main.java
+├── Main.java                      (CLI entry)
+├── OrderDomainApplication.java    (Boot entry)
+├── config/AppConfig.java          (seeds Alice/Bob, OrderService bean)
 ├── cli/Executor.java
-├── enums/OrderSide.java      (BUY, SELL)
-├── enums/OrderStatus.java    (PENDING, FILLED, CANCELLED)
+├── contoller/                     (REST; package name as in source)
+│   ├── AccountsController.java
+│   ├── BooksController.java
+│   ├── OrdersController.java
+│   └── TradesController.java
+├── dto/
+│   ├── request/                   (Deposit, CreateOrder, CancelOrder)
+│   └── response/                  (CreateOrderResponse, OrderBookResponse)
+├── enums/OrderSide.java           (BUY, SELL)
+├── enums/OrderStatus.java         (PENDING, FILLED, CANCELLED)
 ├── model/Account.java
-├── model/Order.java          (record)
-├── model/Trade.java          (record)
+├── model/Order.java               (record)
+├── model/Trade.java               (record)
 └── service/
     ├── OrderBook.java
     ├── MatchingEngine.java
-    └── OrderService.java     (deposit, create, cancel, match)
+    ├── OrderService.java          (deposit, create+auto-match, cancel, match, reads)
+    └── PlacedOrder.java           (order + trades from one create)
 src/test/java/com/orderdomain/
+├── OrderDomainApplicationTests.java
 ├── model/AccountTest.java
 └── service/
     ├── OrderBookTest.java
     └── MatchingEngineTest.java
 ```
 
-Orders live on the account. The book stores price levels and order ids only. `OrderService` owns the account map, one book per symbol, and the matcher. `Executor` reads those through `OrderService` and does not write the book itself.
+Orders live on the account. The book stores price levels and order ids only. `OrderService` owns the account map, one book per symbol, and the matcher. Adapters read and write only through `OrderService` (except `BooksController`, which resolves order quantities from `MatchingEngine.getOrderMap()` when building the book response).
 
 ## Not in this phase
 
-A third account, portfolio or short-sell checks, market orders, partial fills, persistence, REST, UI, or threads.
+WebSocket fan-out, Next.js `web/`, portfolio or short-sell checks, market orders, partial fills, persistence, security, JPA, Kafka/Redis, a third account, or threads.

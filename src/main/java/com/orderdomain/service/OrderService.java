@@ -42,7 +42,7 @@ public class OrderService {
         return true;
     }
 
-    public Order createOrder(long accountId, String symbol, OrderSide side, int qty, double price) {
+    public PlacedOrder createOrder(long accountId, String symbol, OrderSide side, int qty, double price) {
         Account account = accountMap.get(accountId);
         if (account == null) return null;
 
@@ -53,7 +53,9 @@ public class OrderService {
         orderBookMap.computeIfAbsent(symbol, s -> new OrderBook(s)).enqueueOrder(order);
         matchingEngine.getOrderMap().put(order.orderId(), order);
 
-        return order;
+        // Do the auto matching
+        List<Trade> trades = match(order.symbol());
+        return new PlacedOrder(trades, order);
     }
 
     public Order cancelOrder(long accountId, long orderId) {
