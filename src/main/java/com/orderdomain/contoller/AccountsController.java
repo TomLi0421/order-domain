@@ -38,7 +38,7 @@ public class AccountsController {
         return ResponseEntity.ok(account);
     }
 
-    @PostMapping("/{id}/deposit")
+    @PostMapping("/{id}/deposits")
     public ResponseEntity<?> deposit(@PathVariable long id, @RequestBody DepositRequest request) {
         if (orderService.account(id) == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)

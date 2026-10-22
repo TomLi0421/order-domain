@@ -6,6 +6,7 @@ import com.orderdomain.model.Order;
 import com.orderdomain.model.Trade;
 import com.orderdomain.service.OrderBook;
 import com.orderdomain.service.OrderService;
+import com.orderdomain.service.PlacedOrder;
 
 import java.util.List;
 import java.util.Map;
@@ -54,8 +55,7 @@ public class Executor {
                     int qty = Integer.parseInt(commandsList[3]);
                     double price = Double.parseDouble(commandsList[4]);
 
-                    boolean isCreateOrderSuccess = createOrder(symbol, side, qty, price);
-                    if (isCreateOrderSuccess) matchingOrder(symbol);
+                    createOrder(symbol, side, qty, price);
                 }
                 case "CANCEL_ORDER" -> {
                     long orderId = Long.parseLong(commandsList[1]);
@@ -158,27 +158,34 @@ public class Executor {
         }
     }
 
-    private boolean createOrder(String symbol, OrderSide side, int qty, double price) {
+    private void createOrder(String symbol, OrderSide side, int qty, double price) {
         if (side == null) {
             System.out.println("ERROR: Side must be BUY or SELL.");
-            return false;
+            return;
         }
 
-        Order order = orderService.createOrder(selectedAccountId, symbol, side, qty, price);
-        if (order == null) {
+        PlacedOrder placedOrder = orderService.createOrder(selectedAccountId, symbol, side, qty, price);
+        if (placedOrder.order() == null) {
             System.out.println("ERROR: Failed to create order.");
-            return false;
+            return;
         }
 
         Account account = orderService.account(selectedAccountId);
         System.out.printf("SUCCESS: com.orderdomain.model.Order #%d Created [%s %d %s @ $%.2f] | Reserved: $%.2f%n",
-                order.orderId(), order.side(), order.quantity(),
-                order.symbol(), order.price(), account.getReservedBalance());
+                placedOrder.order().orderId(), placedOrder.order().side(), placedOrder.order().quantity(),
+                placedOrder.order().symbol(), placedOrder.order().price(), account.getReservedBalance());
 
         System.out.printf("SUCCESS: Order #%d enqueued on %s %s book @ $%.2f%n",
-                order.orderId(), order.symbol(), order.side(), order.price());
+                placedOrder.order().orderId(), placedOrder.order().symbol(),
+                placedOrder.order().side(), placedOrder.order().price());
 
-        return true;
+        for (Trade trade: placedOrder.trades()) {
+            System.out.printf(
+                    "SUCCESS: Trade #%d %s %d @ $%.2f | Buy order #%d (account #%d), sell order #%d (account #%d)%n",
+                    trade.tradeId(), trade.symbol(), trade.quantity(), trade.price(),
+                    trade.buyOrderId(), trade.buyerAccountId(),
+                    trade.sellOrderId(), trade.sellerAccountId());
+        }
     }
 
     private void cancelOrder(long orderId) {
