@@ -44,10 +44,10 @@ public class OrderService {
 
     public PlacedOrder createOrder(long accountId, String symbol, OrderSide side, int qty, double price) {
         Account account = accountMap.get(accountId);
-        if (account == null) return null;
+        if (account == null) return new PlacedOrder(List.of(), null);;
 
         Order order = account.createOrder(symbol, side, qty, price);
-        if (order == null) return null;
+        if (order == null) return new PlacedOrder(List.of(), null);
 
         // Register order link with the account
         orderBookMap.computeIfAbsent(symbol, s -> new OrderBook(s)).enqueueOrder(order);
