@@ -2,11 +2,14 @@
 
 Two-account paper limit order book. Alice (`1001`) and Bob (`1002`) place orders; the book keeps price-time priority. `OrderService.createOrder` rests the order and auto-matches that symbol once. The same service backs the CLI and the Spring Boot REST API.
 
+The backend lives in this directory; the repo root [README.md](../README.md) describes the monorepo and the `frontend/` app.
+
 ## Run
 
-Java **25** or newer. `Executor` calls `List.getLast()`, and the Maven compiler release is **25**. The app is Spring Boot **4.1.1** (`spring-boot-starter-webmvc`). From the repo root, `./mvnw` downloads Maven 3.8.7 on first use.
+Java **25** or newer. `Executor` calls `List.getLast()`, and the Maven compiler release is **25**. The app is Spring Boot **4.1.1** (`spring-boot-starter-webmvc`). From **`backend/`**, `./mvnw` downloads Maven 3.8.7 on first use.
 
 ```bash
+cd backend   # if you are at the repo root
 ./mvnw test
 ./mvnw spring-boot:run
 ./mvnw package
@@ -151,6 +154,8 @@ SHOW_BOOK AAPL
 
 ## Layout
 
+Paths below are under `backend/`.
+
 ```text
 src/main/java/com/orderdomain/
 ├── Main.java                      (CLI entry)
@@ -187,4 +192,4 @@ Orders live on the account. The book stores price levels and order ids only. `Or
 
 ## Not in this phase
 
-WebSocket fan-out, Next.js `web/`, portfolio or short-sell checks, market orders, partial fills, persistence, security, JPA, Kafka/Redis, a third account, or threads.
+WebSocket fan-out, a Next.js UI wired to this API (see `frontend/` at repo root), portfolio or short-sell checks, market orders, partial fills, persistence, security, JPA, Kafka/Redis, a third account, or threads.
