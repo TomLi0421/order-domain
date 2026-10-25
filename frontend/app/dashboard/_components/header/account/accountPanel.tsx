@@ -12,21 +12,26 @@ interface AccountPanelProps {
 
 export default function AccountPanel(props: AccountPanelProps) {
   const { accounts } = props;
-  const [selectedUserAccount, setSelectedUserAccount] =
-    useState<UserAccount | null>(accounts ? accounts[0] : null);
+  const [selectedUserAccountId, setSelectedUserAccountId] = useState<
+    number | null
+  >(accounts.length > 0 ? accounts[0].accountId : null);
+
+  const selectedUserAccount =
+    accounts.find((account) => account.accountId === selectedUserAccountId) ??
+    null;
 
   return (
     <>
       <AccountCombobox
         accounts={accounts}
         selectedUserAccount={selectedUserAccount}
-        setSelectedUserAccount={setSelectedUserAccount}
+        setSelectedUserAccountId={setSelectedUserAccountId}
       />
       <AccountBalance
         cashBalance={selectedUserAccount?.cashBalance ?? 0}
         reservedBalance={selectedUserAccount?.reservedBalance ?? 0}
       />
-      <AccountDeposit />
+      <AccountDeposit accountId={selectedUserAccount?.accountId ?? null} />
     </>
   );
 }

@@ -8,15 +8,8 @@ export interface UserAccount {
   reservedBalance: number;
 }
 
-export interface DepositRequest {
-  accountId: number;
-  amount: number;
-}
-
-const API_BASE_URL = process.env.API_BASE_URL;
-
-export const fetchAccounts = async (): Promise<UserAccount[]> => {
-  const res = await fetch(`${API_BASE_URL}/api/v1/accounts`);
+export async function fetchAccounts(): Promise<UserAccount[]> {
+  const res = await fetch(`${process.env.API_BASE_URL}/api/v1/accounts1`);
 
   if (res.ok) {
     const accounts = await res.json();
@@ -24,22 +17,4 @@ export const fetchAccounts = async (): Promise<UserAccount[]> => {
   }
 
   return [];
-};
-
-export const depositToAccount = async (
-  request: DepositRequest,
-): Promise<boolean> => {
-  const { accountId, amount } = request;
-
-  const res = await fetch(
-    `${API_BASE_URL}/api/v1/accounts/${accountId}/deposit`,
-    {
-      method: "POST",
-      body: JSON.stringify({ amount }),
-    },
-  );
-
-  const isSuccess = await res.json();
-
-  return isSuccess;
-};
+}

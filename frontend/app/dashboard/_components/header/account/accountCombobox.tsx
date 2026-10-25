@@ -1,5 +1,6 @@
 "use client";
 
+import { UserAccount } from "@/app/dashboard/lib/account/account";
 import { Button } from "@/components/ui/button";
 import {
   Combobox,
@@ -11,12 +12,11 @@ import {
   ComboboxValue,
 } from "@/components/ui/combobox";
 import { useState } from "react";
-import { UserAccount } from "../../../lib/account/account";
 
 interface AccountComboboxProps {
   accounts: UserAccount[];
   selectedUserAccount: UserAccount | null;
-  setSelectedUserAccount: (account: UserAccount) => void;
+  setSelectedUserAccountId: (accountId: number) => void;
 }
 
 function formatAccount(account: UserAccount) {
@@ -24,7 +24,7 @@ function formatAccount(account: UserAccount) {
 }
 
 export default function AccountCombobox(props: AccountComboboxProps) {
-  const { accounts, selectedUserAccount, setSelectedUserAccount } = props;
+  const { accounts, selectedUserAccount, setSelectedUserAccountId } = props;
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
 
   return (
@@ -34,7 +34,7 @@ export default function AccountCombobox(props: AccountComboboxProps) {
       open={accountMenuOpen}
       onOpenChange={setAccountMenuOpen}
       onValueChange={(account) => {
-        if (account) setSelectedUserAccount(account);
+        if (account) setSelectedUserAccountId(account.accountId);
       }}
       itemToStringLabel={formatAccount}
       itemToStringValue={(account) => String(account.accountId)}
@@ -49,7 +49,9 @@ export default function AccountCombobox(props: AccountComboboxProps) {
           />
         }
       >
-        <span className="text-[11px] font-normal text-muted-foreground">Account</span>
+        <span className="text-[11px] font-normal text-muted-foreground">
+          Account
+        </span>
         <ComboboxValue>
           {(account: UserAccount | null) => (
             <span className="text-xs font-medium text-foreground">
