@@ -9,7 +9,7 @@ export interface UserAccount {
 }
 
 export async function fetchAccounts(): Promise<UserAccount[]> {
-  const res = await fetch(`${process.env.API_BASE_URL}/api/v1/accounts1`);
+  const res = await fetch(`${process.env.API_BASE_URL}/api/v1/accounts`);
 
   if (res.ok) {
     const accounts = await res.json();
