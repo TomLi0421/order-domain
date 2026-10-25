@@ -10,7 +10,7 @@ export default function AccountDeposit() {
         placeholder="Amount"
         className="rounded-md border border-border bg-input text-xs"
       />
-      <Button className="text-white bg-primary rounded-lg">Deposit</Button>
+      <Button className="rounded-lg">Deposit</Button>
     </div>
   );
 }

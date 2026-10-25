@@ -14,7 +14,7 @@ export default function AccountBalance(props: AccountBalanceProps) {
         variant="outline"
         className="h-auto py-1.5 px-3 rounded-md border border-border bg-input font-normal text-xs w-full"
       >
-        <span className="text-muted">Available</span>
+        <span className="text-muted-foreground">Available</span>
         <span className="text-primary">{cashBalance}</span>
       </Badge>
 
@@ -22,7 +22,7 @@ export default function AccountBalance(props: AccountBalanceProps) {
         variant="outline"
         className="h-auto py-1.5 px-3 rounded-md border border-border bg-input font-normal text-xs w-full"
       >
-        <span className="text-muted">Reserved</span>
+        <span className="text-muted-foreground">Reserved</span>
         <span className="text-primary">{reservedBalance}</span>
       </Badge>
     </div>

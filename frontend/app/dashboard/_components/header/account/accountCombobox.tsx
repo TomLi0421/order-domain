@@ -45,14 +45,14 @@ export default function AccountCombobox(props: AccountComboboxProps) {
         render={
           <Button
             variant="outline"
-            className="h-auto w-full justify-center gap-2 overflow-hidden rounded-md border-border! bg-input! py-1.5 px-3 text-xs font-normal shadow-none hover:bg-input! hover:text-text aria-expanded:bg-input! aria-expanded:text-text [&>svg]:hidden"
+            className="h-auto w-full justify-center gap-2 overflow-hidden rounded-md border-border! bg-input! py-1.5 px-3 text-xs font-normal shadow-none hover:bg-input! hover:text-foreground aria-expanded:bg-input! aria-expanded:text-foreground [&>svg]:hidden"
           />
         }
       >
-        <span className="text-[11px] font-normal text-muted">Account</span>
+        <span className="text-[11px] font-normal text-muted-foreground">Account</span>
         <ComboboxValue>
           {(account: UserAccount | null) => (
-            <span className="text-xs font-medium text-text">
+            <span className="text-xs font-medium text-foreground">
               {account ? formatAccount(account) : "Select account"}{" "}
               {accountMenuOpen ? "▴" : "▾"}
             </span>
@@ -62,12 +62,12 @@ export default function AccountCombobox(props: AccountComboboxProps) {
 
       <ComboboxContent
         sideOffset={4}
-        className="w-(--anchor-width) min-w-(--anchor-width) max-w-(--anchor-width) overflow-hidden rounded-lg border border-border bg-panel py-1 text-text shadow-[0px_8px_16px_0px_rgba(0,0,0,0.12)] ring-0"
+        className="w-(--anchor-width) min-w-(--anchor-width) max-w-(--anchor-width) overflow-hidden py-1"
       >
-        <p className="px-3 py-1 text-[10px] font-normal text-muted">
+        <p className="px-3 py-1 text-[10px] font-normal text-muted-foreground">
           Switch account
         </p>
-        <ComboboxEmpty className="px-3 py-1 text-[10px] font-normal text-muted">
+        <ComboboxEmpty className="px-3 py-1 text-[10px] font-normal text-muted-foreground">
           No accounts found.
         </ComboboxEmpty>
         <ComboboxList className="max-h-none p-0">
@@ -75,7 +75,7 @@ export default function AccountCombobox(props: AccountComboboxProps) {
             <ComboboxItem
               key={account.accountId}
               value={account}
-              className="rounded-none py-2 pr-3 pl-3 text-xs font-normal text-text data-highlighted:bg-[#f1f5f9]! data-highlighted:text-text data-selected:bg-[#f1f5f9]! data-selected:font-medium data-selected:text-text [&>span]:right-3 [&_svg]:size-[11px]! [&_svg]:text-primary"
+              className="rounded-none py-2 pr-3 pl-3 text-xs font-normal data-selected:font-medium [&>span]:right-3 [&_svg]:size-[11px]! [&_svg]:text-primary"
             >
               {formatAccount(account)}
             </ComboboxItem>
