@@ -1,5 +1,6 @@
+import { Suspense } from "react";
 import Footer from "./_components/footer";
-import Header from "./_components/header";
+import Header from "./_components/header/header";
 
 export default function DashboardLayout({
   children,
@@ -8,7 +9,9 @@ export default function DashboardLayout({
 }) {
   return (
     <div className="flex flex-col min-h-screen">
-      <Header />
+      <Suspense>
+        <Header />
+      </Suspense>
       {children}
       <Footer />
     </div>
