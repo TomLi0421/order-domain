@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { UserAccount } from "../../lib/account/account";
 import ThemeTabs from "./theme/themeTabs";
 import UnderlyingBadge from "./underlying-bage/underlying-badge";
 import AccountCombobox from "./account/account-combobox";
 import AccountBalance from "./account/account-balance";
 import AccountDeposit from "./account/account-deposit";
+import { UserAccount } from "@/features/account/types";
 
 interface HeaderBarProps {
   accounts: UserAccount[];
@@ -29,19 +29,25 @@ export default function HeaderBar(props: HeaderBarProps) {
         <UnderlyingBadge />
       </div>
 
+      {/* Theme tabs */}
       <div className="lg:order-4 lg:ml-auto">
         <ThemeTabs />
       </div>
 
+      {/* Account selector */}
       <AccountCombobox
         accounts={accounts}
         selectedUserAccount={selectedUserAccount}
         setSelectedUserAccountId={setSelectedUserAccountId}
       />
+
+      {/* Account balance */}
       <AccountBalance
         cashBalance={selectedUserAccount?.cashBalance ?? 0}
         reservedBalance={selectedUserAccount?.reservedBalance ?? 0}
       />
+
+      {/* Account deposit */}
       <div className="lg:order-5">
         <AccountDeposit accountId={selectedUserAccount?.accountId ?? null} />
       </div>

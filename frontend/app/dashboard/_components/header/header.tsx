@@ -1,4 +1,4 @@
-import { fetchAccounts } from "../../lib/account/account";
+import { fetchAccounts } from "@/features/account/account";
 import HeaderBar from "./header-bar";
 
 export default async function Header() {

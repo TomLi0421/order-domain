@@ -1,6 +1,6 @@
 "use client";
 
-import { depositToAccount } from "@/app/dashboard/lib/account/actions";
+import { depositToAccount } from "@/features/account/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
@@ -53,7 +53,7 @@ export default function AccountDeposit(props: AccountDepositProps) {
         min={0}
         step={0.01}
       />
-      <Button className="rounded-lg" onClick={handleDeposit}>
+      <Button className="rounded-lg cursor-pointer" onClick={handleDeposit}>
         Deposit
       </Button>
     </div>

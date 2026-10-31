@@ -1,6 +1,5 @@
 "use client";
 
-import { UserAccount } from "@/app/dashboard/lib/account/account";
 import { Button } from "@/components/ui/button";
 import {
   Combobox,
@@ -11,6 +10,7 @@ import {
   ComboboxTrigger,
   ComboboxValue,
 } from "@/components/ui/combobox";
+import { UserAccount } from "@/features/account/types";
 import { useState } from "react";
 
 interface AccountComboboxProps {

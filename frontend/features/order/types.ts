@@ -9,7 +9,7 @@ export interface Order {
   timestamp: number;
 }
 
-enum OrderSide {
+export enum OrderSide {
   BUY = "BUY",
   SELL = "SELL",
 }
