@@ -24,8 +24,8 @@ import { OrderSide } from "@/features/order/types";
 
 const formSchema = z.object({
   tradeSide: z.enum(OrderSide),
-  quantity: z.number().min(1),
-  price: z.number().min(0),
+  quantity: z.number().min(1).nullable(),
+  price: z.number().min(0).nullable(),
 });
 
 export default function PlaceOrderForm() {
@@ -33,8 +33,8 @@ export default function PlaceOrderForm() {
     resolver: zodResolver(formSchema),
     defaultValues: {
       tradeSide: OrderSide.BUY,
-      quantity: 1,
-      price: 0,
+      quantity: null,
+      price: null,
     },
     mode: "onBlur",
   });
@@ -50,7 +50,7 @@ export default function PlaceOrderForm() {
 
         <CardContent className="px-0 py-3">
           <form id="place-order-form" onSubmit={handleSubmit(onSubmit)}>
-            <FieldGroup className="">
+            <FieldGroup>
               {/* Trade Side */}
               <Controller
                 name="tradeSide"
@@ -66,7 +66,7 @@ export default function PlaceOrderForm() {
                         field.value === OrderSide.BUY ? "default" : "outline"
                       }
                       className={cn(
-                        "h-8 text-xs font-semibold uppercase",
+                        "py-2 rounded-md h-8 text-xs font-semibold uppercase text-muted-foreground",
                         field.value === OrderSide.BUY &&
                           "bg-buy text-white hover:bg-buy/90",
                       )}
@@ -80,7 +80,7 @@ export default function PlaceOrderForm() {
                         field.value === OrderSide.SELL ? "default" : "outline"
                       }
                       className={cn(
-                        "h-8 text-xs font-semibold uppercase",
+                        "py-2 rounded-md h-8 text-xs font-semibold uppercase text-muted-foreground",
                         field.value === OrderSide.SELL &&
                           "bg-sell text-white hover:bg-sell/90",
                       )}
@@ -103,6 +103,7 @@ export default function PlaceOrderForm() {
                     </FieldLabel>
                     <Input
                       {...field}
+                      value={field.value ?? ""}
                       id="place-order-quantity"
                       type="number"
                       min={1}
@@ -129,6 +130,7 @@ export default function PlaceOrderForm() {
                     </FieldLabel>
                     <Input
                       {...field}
+                      value={field.value ?? ""}
                       id="place-order-quantity"
                       type="number"
                       min={1}
@@ -149,7 +151,10 @@ export default function PlaceOrderForm() {
 
         <CardFooter className="border-t-0 pt-0 px-0">
           <Field className="flex gap-3">
-            <Button type="submit" className="w-full text-xs font-semibold">
+            <Button
+              type="submit"
+              className="py-2 rounded-md w-full text-xs font-semibold cursor-pointer"
+            >
               Place Order
             </Button>
             <FieldDescription className="text-[10px] font-normal text-muted-foreground">

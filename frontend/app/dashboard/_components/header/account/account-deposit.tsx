@@ -46,14 +46,17 @@ export default function AccountDeposit(props: AccountDepositProps) {
         id="amount"
         type="number"
         placeholder="Amount"
-        className="rounded-md border border-border bg-input text-xs lg:w-[100px]"
+        className="rounded-md border border-border bg-input text-xs lg:w-25"
         value={amount}
         onChange={(e) => setAmount(e.target.value)}
         aria-label="Amount"
         min={0}
         step={0.01}
       />
-      <Button className="rounded-lg cursor-pointer" onClick={handleDeposit}>
+      <Button
+        className="px-4 py-2 rounded-md cursor-pointer"
+        onClick={handleDeposit}
+      >
         Deposit
       </Button>
     </div>

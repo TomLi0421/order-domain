@@ -1,3 +1,5 @@
+import { Trade } from "../trade/types";
+
 export interface Order {
   orderId: number;
   accountId: number;
@@ -7,6 +9,19 @@ export interface Order {
   price: number;
   status: OrderStatus;
   timestamp: number;
+}
+
+export interface CreateOrderRequest {
+  accountId: number;
+  symbol: string;
+  side: OrderSide;
+  quantity: number;
+  price: number;
+}
+
+export interface CreateOrderResponse {
+  trades: Trade[];
+  order: Order;
 }
 
 export enum OrderSide {
