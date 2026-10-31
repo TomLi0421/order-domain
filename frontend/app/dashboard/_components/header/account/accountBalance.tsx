@@ -9,10 +9,10 @@ export default function AccountBalance(props: AccountBalanceProps) {
   const { cashBalance, reservedBalance } = props;
 
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid grid-cols-2 gap-2 lg:flex lg:shrink-0">
       <Badge
         variant="outline"
-        className="h-auto py-1.5 px-3 rounded-md border border-border bg-input font-normal text-xs w-full"
+        className="h-auto py-1.5 px-3 rounded-md border border-border bg-input font-normal text-xs w-full lg:w-auto"
       >
         <span className="text-muted-foreground">Available</span>
         <span className="text-primary">{cashBalance}</span>
@@ -20,7 +20,7 @@ export default function AccountBalance(props: AccountBalanceProps) {
 
       <Badge
         variant="outline"
-        className="h-auto py-1.5 px-3 rounded-md border border-border bg-input font-normal text-xs w-full"
+        className="h-auto py-1.5 px-3 rounded-md border border-border bg-input font-normal text-xs w-full lg:w-auto"
       >
         <span className="text-muted-foreground">Reserved</span>
         <span className="text-primary">{reservedBalance}</span>

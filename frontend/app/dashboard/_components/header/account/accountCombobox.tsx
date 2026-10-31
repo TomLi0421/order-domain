@@ -45,7 +45,7 @@ export default function AccountCombobox(props: AccountComboboxProps) {
         render={
           <Button
             variant="outline"
-            className="h-auto w-full justify-center gap-2 overflow-hidden rounded-md border-border! bg-input! py-1.5 px-3 text-xs font-normal shadow-none hover:bg-input! hover:text-foreground aria-expanded:bg-input! aria-expanded:text-foreground [&>svg]:hidden"
+            className="h-auto w-full justify-center gap-2 overflow-hidden rounded-md border-border! bg-input! py-1.5 px-3 text-xs font-normal shadow-none hover:bg-input! hover:text-foreground aria-expanded:bg-input! aria-expanded:text-foreground [&>svg]:hidden lg:w-auto"
           />
         }
       >

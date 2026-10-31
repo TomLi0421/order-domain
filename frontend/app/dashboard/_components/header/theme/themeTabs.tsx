@@ -27,7 +27,7 @@ export default function ThemeTabs() {
   return (
     <Tabs
       value={theme}
-      className="w-full"
+      className="w-full lg:w-auto"
       onValueChange={(value) => setTheme(value)}
     >
       <TabsList className="w-full rounded-md border border-border bg-input">

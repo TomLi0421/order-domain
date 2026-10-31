@@ -46,7 +46,7 @@ export default function AccountDeposit(props: AccountDepositProps) {
         id="amount"
         type="number"
         placeholder="Amount"
-        className="rounded-md border border-border bg-input text-xs"
+        className="rounded-md border border-border bg-input text-xs lg:w-[100px]"
         value={amount}
         onChange={(e) => setAmount(e.target.value)}
         aria-label="Amount"
