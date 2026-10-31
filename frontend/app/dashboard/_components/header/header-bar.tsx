@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { UserAccount } from "../../lib/account/account";
 import ThemeTabs from "./theme/themeTabs";
-import UnderlyingBadge from "./underlying-bage/underlyingBadge";
-import AccountCombobox from "./account/accountCombobox";
-import AccountBalance from "./account/accountBalance";
-import AccountDeposit from "./account/accountDeposit";
+import UnderlyingBadge from "./underlying-bage/underlying-badge";
+import AccountCombobox from "./account/account-combobox";
+import AccountBalance from "./account/account-balance";
+import AccountDeposit from "./account/account-deposit";
 
 interface HeaderBarProps {
   accounts: UserAccount[];
