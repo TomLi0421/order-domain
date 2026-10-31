@@ -1,5 +1,5 @@
 import { fetchAccounts } from "../../lib/account/account";
-import HeaderBar from "./headerBar";
+import HeaderBar from "./header-bar";
 
 export default async function Header() {
   const accounts = await fetchAccounts();
