@@ -153,7 +153,7 @@ export default function PlaceOrderForm() {
           <Field className="flex gap-3">
             <Button
               type="submit"
-              className="py-2 rounded-md w-full text-xs font-semibold cursor-pointer"
+              className="py-2 rounded-md w-full text-xs bg-primary font-semibold cursor-pointer"
             >
               Place Order
             </Button>

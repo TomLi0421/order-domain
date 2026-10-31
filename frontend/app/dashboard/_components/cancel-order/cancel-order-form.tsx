@@ -17,7 +17,7 @@ const formSchema = z.object({
   orderId: z.number().nullable(),
 });
 
-export default function CancelOrder() {
+export default function CancelOrderForm() {
   const { control, handleSubmit } = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
