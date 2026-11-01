@@ -6,10 +6,7 @@ import { Input } from "@/components/ui/input";
 import { z } from "zod";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-
-interface AccountDepositProps {
-  accountId: number | null;
-}
+import { useAccount } from "@/context/AccountContext";
 
 const amountSchema = z.object({
   accountId: z.number().nullable(),
@@ -18,7 +15,8 @@ const amountSchema = z.object({
 
 type AmountFormValues = z.infer<typeof amountSchema>;
 
-export default function AccountDeposit({ accountId }: AccountDepositProps) {
+export default function AccountDeposit() {
+  const { accountId } = useAccount();
   const { control, handleSubmit } = useForm<AmountFormValues>({
     resolver: zodResolver(amountSchema),
     defaultValues: {

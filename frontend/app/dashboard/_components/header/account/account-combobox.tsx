@@ -10,13 +10,12 @@ import {
   ComboboxTrigger,
   ComboboxValue,
 } from "@/components/ui/combobox";
+import { useAccount } from "@/context/AccountContext";
 import { UserAccount } from "@/features/account/types";
 import { useState } from "react";
 
 interface AccountComboboxProps {
-  accounts: UserAccount[];
   selectedUserAccount: UserAccount | null;
-  setSelectedUserAccountId: (accountId: number) => void;
 }
 
 function formatAccount(account: UserAccount) {
@@ -24,7 +23,8 @@ function formatAccount(account: UserAccount) {
 }
 
 export default function AccountCombobox(props: AccountComboboxProps) {
-  const { accounts, selectedUserAccount, setSelectedUserAccountId } = props;
+  const { selectedUserAccount } = props;
+  const { accounts, setAccountId } = useAccount();
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
 
   return (
@@ -34,7 +34,7 @@ export default function AccountCombobox(props: AccountComboboxProps) {
       open={accountMenuOpen}
       onOpenChange={setAccountMenuOpen}
       onValueChange={(account) => {
-        if (account) setSelectedUserAccountId(account.accountId);
+        if (account) setAccountId(account.accountId);
       }}
       itemToStringLabel={formatAccount}
       itemToStringValue={(account) => String(account.accountId)}
