@@ -67,7 +67,7 @@ export default function PlaceOrderForm() {
                       field.value === OrderSide.BUY ? "default" : "outline"
                     }
                     className={cn(
-                      "py-2 rounded-md h-8 text-xs font-semibold uppercase text-muted-foreground",
+                      "py-2 rounded-md h-8 text-xs font-semibold uppercase text-muted-foreground cursor-pointer",
                       field.value === OrderSide.BUY &&
                         "bg-buy text-white hover:bg-buy/90",
                     )}
@@ -81,7 +81,7 @@ export default function PlaceOrderForm() {
                       field.value === OrderSide.SELL ? "default" : "outline"
                     }
                     className={cn(
-                      "py-2 rounded-md h-8 text-xs font-semibold uppercase text-muted-foreground",
+                      "py-2 rounded-md h-8 text-xs font-semibold uppercase text-muted-foreground cursor-pointer",
                       field.value === OrderSide.SELL &&
                         "bg-sell text-white hover:bg-sell/90",
                     )}
