@@ -2,7 +2,7 @@ import CancelOrderForm from "./_components/cancel-order/cancel-order-form";
 import OpenOrder from "./_components/open-order/open-order";
 import OrderBook from "./_components/order-book/order-book";
 import PlaceOrderForm from "./_components/place-order/place-order-form";
-import TradeHistory from "./_components/trade-history/trade-history";
+import Trades from "./_components/trades/trades";
 
 export default function DashboardPage() {
   return (
@@ -11,7 +11,7 @@ export default function DashboardPage() {
       <CancelOrderForm />
       <OpenOrder />
       <OrderBook />
-      <TradeHistory />
+      <Trades />
     </main>
   );
 }
