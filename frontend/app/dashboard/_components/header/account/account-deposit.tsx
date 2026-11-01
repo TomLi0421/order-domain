@@ -17,12 +17,13 @@ type AmountFormValues = z.infer<typeof amountSchema>;
 
 export default function AccountDeposit() {
   const { accountId } = useAccount();
-  const { control, handleSubmit } = useForm<AmountFormValues>({
+  const { control, handleSubmit, reset } = useForm<AmountFormValues>({
     resolver: zodResolver(amountSchema),
     defaultValues: {
       accountId: accountId ?? null,
       amount: null,
     },
+    mode: "onBlur",
   });
 
   const onSubmit = async (data: AmountFormValues) => {
@@ -36,6 +37,8 @@ export default function AccountDeposit() {
     if (!res.ok) {
       return;
     }
+
+    reset();
   };
 
   return (

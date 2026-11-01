@@ -24,6 +24,15 @@ export interface CreateOrderResponse {
   order: Order;
 }
 
+export interface CancelOrderRequest {
+  orderId: number;
+  accountId: number;
+}
+
+export interface CancelOrderResponse {
+  order: Order;
+}
+
 export enum OrderSide {
   BUY = "BUY",
   SELL = "SELL",

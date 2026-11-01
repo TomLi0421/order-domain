@@ -15,24 +15,41 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { useAccount } from "@/context/AccountContext";
+import { cancelOrder } from "@/features/order/actions";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
-const formSchema = z.object({
+const cancelOrderSchema = z.object({
   orderId: z.number().nullable(),
 });
 
+type CancelOrderFormValues = z.infer<typeof cancelOrderSchema>;
+
 export default function CancelOrderForm() {
-  const { control, handleSubmit } = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  const { accountId } = useAccount();
+  const { control, handleSubmit, reset } = useForm<CancelOrderFormValues>({
+    resolver: zodResolver(cancelOrderSchema),
     defaultValues: {
       orderId: null,
     },
     mode: "onBlur",
   });
 
-  const onSubmit = () => {};
+  const onSubmit = async (data: CancelOrderFormValues) => {
+    const { orderId } = data;
+    if (orderId === null || accountId === null) return;
+
+    const res = await cancelOrder({
+      orderId,
+      accountId,
+    });
+
+    if (!res) return;
+
+    reset();
+  };
 
   return (
     <Card className="border-border">
@@ -60,6 +77,14 @@ export default function CancelOrderForm() {
                     <Input
                       {...field}
                       value={field.value ?? ""}
+                      onChange={(event) => {
+                        const value = event.target.valueAsNumber;
+                        field.onChange(
+                          event.target.value === "" || Number.isNaN(value)
+                            ? null
+                            : value,
+                        );
+                      }}
                       id="cancel-order-id"
                       type="number"
                       className="border-border bg-secondary text-xs font-normal text-muted-foreground"

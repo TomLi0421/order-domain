@@ -1,7 +1,7 @@
 "use client";
 
 import { UserAccount } from "@/features/account/types";
-import { createContext, ReactNode, useContext, useState } from "react";
+import { createContext, ReactNode, use, useState } from "react";
 
 interface AccountContextType {
   accounts: UserAccount[];
@@ -31,7 +31,7 @@ const AccountProvider = ({
 };
 
 const useAccount = () => {
-  const context = useContext(AccountContext);
+  const context = use(AccountContext);
 
   if (!context) {
     throw new Error("useAccount must be used within AccountProvider");

@@ -21,16 +21,21 @@ import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { Input } from "@/components/ui/input";
 import { OrderSide } from "@/features/order/types";
+import { createOrder } from "@/features/order/actions";
+import { useAccount } from "@/context/AccountContext";
 
-const formSchema = z.object({
+const placeOrderSchema = z.object({
   tradeSide: z.enum(OrderSide),
   quantity: z.number().min(1).nullable(),
-  price: z.number().min(0).nullable(),
+  price: z.number().min(1).nullable(),
 });
 
+type PlaceOrderFormValues = z.infer<typeof placeOrderSchema>;
+
 export default function PlaceOrderForm() {
-  const { control, handleSubmit } = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  const { accountId } = useAccount();
+  const { control, handleSubmit, reset } = useForm<PlaceOrderFormValues>({
+    resolver: zodResolver(placeOrderSchema),
     defaultValues: {
       tradeSide: OrderSide.BUY,
       quantity: null,
@@ -39,7 +44,22 @@ export default function PlaceOrderForm() {
     mode: "onBlur",
   });
 
-  const onSubmit = () => {};
+  const onSubmit = async (data: PlaceOrderFormValues) => {
+    console.log(data);
+    const { tradeSide, quantity, price } = data;
+
+    if (accountId === null || quantity === null || price === null) return;
+
+    const res = await createOrder({
+      accountId,
+      symbol: "AAPL",
+      side: tradeSide,
+      quantity,
+      price,
+    });
+
+    reset();
+  };
 
   return (
     <Card className="border-border">
@@ -105,11 +125,20 @@ export default function PlaceOrderForm() {
                   <Input
                     {...field}
                     value={field.value ?? ""}
-                    id="place-order-quantity"
+                    id="quantity"
                     type="number"
+                    aria-label="Quantity"
                     min={1}
                     className="border-border bg-secondary text-xs font-normal text-muted-foreground"
                     autoComplete="off"
+                    onChange={(event) => {
+                      const value = event.target.valueAsNumber;
+                      field.onChange(
+                        event.target.value === "" || Number.isNaN(value)
+                          ? null
+                          : value,
+                      );
+                    }}
                   />
 
                   {/* TODO: style error message */}
@@ -132,11 +161,20 @@ export default function PlaceOrderForm() {
                   <Input
                     {...field}
                     value={field.value ?? ""}
-                    id="place-order-quantity"
+                    id="price"
                     type="number"
+                    aria-label="Price"
                     min={1}
                     className="border-border bg-secondary text-xs font-normal text-muted-foreground"
                     autoComplete="off"
+                    onChange={(event) => {
+                      const value = event.target.valueAsNumber;
+                      field.onChange(
+                        event.target.value === "" || Number.isNaN(value)
+                          ? null
+                          : value,
+                      );
+                    }}
                   />
 
                   {/* TODO: style error message */}
@@ -154,6 +192,7 @@ export default function PlaceOrderForm() {
         <Field>
           <Button
             type="submit"
+            form="place-order-form"
             className="py-2 rounded-md w-full text-xs bg-primary font-semibold cursor-pointer"
           >
             Place Order
