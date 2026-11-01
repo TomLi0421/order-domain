@@ -2,7 +2,7 @@ import { Item, ItemContent } from "@/components/ui/item";
 
 export default function OrderBookLevel() {
   return (
-    <Item variant="muted" className="bg-[#F1F5F9]">
+    <Item variant="muted" className="bg-input">
       <ItemContent className="flex flex-row justify-between items-center">
         <div className="flex gap-2">
           <span className="text-xs font-semibold uppercase">Ask</span>

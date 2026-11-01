@@ -6,12 +6,20 @@ import Trades from "./_components/trades/trades";
 
 export default function DashboardPage() {
   return (
-    <main className="flex flex-col gap-4 p-4">
-      <PlaceOrderForm />
-      <CancelOrderForm />
-      <OpenOrder />
-      <OrderBook />
-      <Trades />
+    <main className="flex w-full min-w-0 flex-1 flex-col gap-4 p-4 lg:flex-row lg:items-start">
+      <aside className="flex w-full shrink-0 flex-col gap-4 lg:w-100">
+        <PlaceOrderForm />
+        <CancelOrderForm />
+        <OpenOrder />
+      </aside>
+
+      <section
+        aria-label="Market"
+        className="flex min-w-0 flex-1 flex-col gap-4"
+      >
+        <OrderBook />
+        <Trades />
+      </section>
     </main>
   );
 }

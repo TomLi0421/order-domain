@@ -62,7 +62,7 @@ export default function CancelOrderForm() {
                       value={field.value ?? ""}
                       id="cancel-order-id"
                       type="number"
-                      className="border-border bg-secondary text-xs font-normal text-muted-foreground w-60"
+                      className="border-border bg-secondary text-xs font-normal text-muted-foreground"
                       autoComplete="off"
                     />
 
