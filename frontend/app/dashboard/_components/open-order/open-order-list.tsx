@@ -12,9 +12,9 @@ export default function OpenOrderList() {
 
   return (
     <CardContent className="flex flex-col gap-3">
-      {/* {account.orders.map((order) => (
+      {account.orders.map((order) => (
         <OpenOrderItem key={order.orderId} order={order} />
-      ))} */}
+      ))}
     </CardContent>
   );
 }

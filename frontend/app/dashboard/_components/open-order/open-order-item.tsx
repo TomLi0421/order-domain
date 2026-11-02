@@ -1,5 +1,6 @@
 import { Item, ItemContent } from "@/components/ui/item";
-import { Order } from "@/features/order/types";
+import { Order, OrderSide } from "@/features/order/types";
+import { cn } from "cn";
 
 interface OpenOrderItemProps {
   order: Order;
@@ -7,6 +8,11 @@ interface OpenOrderItemProps {
 
 export default function OpenOrderItem({ order }: OpenOrderItemProps) {
   const { orderId, symbol, side, quantity, price, status, timestamp } = order;
+  const formattedPrice = new Intl.NumberFormat("en-US", {
+    style: "decimal",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(price);
 
   return (
     <Item className="bg-input">
@@ -15,13 +21,20 @@ export default function OpenOrderItem({ order }: OpenOrderItemProps) {
           <span className="text-xs font-medium text-foreground">
             #{orderId}
           </span>
-          <span className="text-xs font-semibold uppercase">Ask</span>
+          <span
+            className={cn(
+              "text-xs font-semibold uppercase",
+              side === OrderSide.BUY ? "text-buy" : "text-sell",
+            )}
+          >
+            {side}
+          </span>
           <span className="text-xs font-normal text-muted-foreground">
-            10 @ 148.00
+            {quantity} @ {formattedPrice}
           </span>
         </div>
         <span className="text-xs font-medium text-primary uppercase">
-          pending
+          {status}
         </span>
       </ItemContent>
     </Item>

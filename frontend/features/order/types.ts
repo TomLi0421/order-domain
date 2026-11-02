@@ -33,6 +33,12 @@ export interface CancelOrderResponse {
   order: Order;
 }
 
+export interface OrderBookResponse {
+  symbol: string;
+  bids: Order[];
+  asks: Order[];
+}
+
 export enum OrderSide {
   BUY = "BUY",
   SELL = "SELL",

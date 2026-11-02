@@ -1,13 +1,14 @@
 package com.orderdomain.contoller;
 
 import com.orderdomain.dto.request.DepositRequest;
+import com.orderdomain.dto.response.GetAccountResponse;
 import com.orderdomain.model.Account;
 import com.orderdomain.service.OrderService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -22,20 +23,20 @@ public class AccountsController {
     }
 
     @GetMapping("")
-    public List<Account> getAccounts() {
-        return new ArrayList<>(orderService.getAccountMap().values());
+    public ResponseEntity<List<GetAccountResponse>> getAccounts() {
+        return ResponseEntity.ok(orderService.getAccountMap().values()
+                .stream().map(GetAccountResponse::toResponse).toList());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> getAccountById(@PathVariable long id) {
+    public ResponseEntity<GetAccountResponse> getAccountById(@PathVariable long id) {
         Account account = orderService.account(id);
 
         if (account == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("status", 404, "message", "Unknown account"));
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
         }
 
-        return ResponseEntity.ok(account);
+        return ResponseEntity.ok(GetAccountResponse.toResponse(account));
     }
 
     @PostMapping("/{id}/deposits")
