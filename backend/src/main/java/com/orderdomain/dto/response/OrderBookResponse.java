@@ -1,6 +1,9 @@
 package com.orderdomain.dto.response;
 
 import java.util.HashMap;
+import java.util.List;
 
-public record OrderBookResponse(String symbol, HashMap<Double, HashMap<Long, Integer>> bids, HashMap<Double, HashMap<Long, Integer>> asks) {
+// bid: [{ orderPrice: { orderId: qty } }]
+public record OrderBookResponse(String symbol, List<HashMap<Double, HashMap<Long, Integer>>> bids,
+                                List<HashMap<Double, HashMap<Long, Integer>>> asks) {
 }

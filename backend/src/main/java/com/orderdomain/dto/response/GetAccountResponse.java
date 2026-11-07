@@ -1,0 +1,15 @@
+package com.orderdomain.dto.response;
+
+import com.orderdomain.model.Account;
+import com.orderdomain.model.Order;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public record GetAccountResponse(String holderName, long accountId, double cashBalance,
+                                 double reservedBalance, List<Order> orders) {
+    public static GetAccountResponse toResponse(Account account) {
+        return new GetAccountResponse(account.getHolderName(), account.getAccountId(), account.getCashBalance(),
+                account.getReservedBalance(), new ArrayList<>(account.getOrders().values()));
+    }
+}

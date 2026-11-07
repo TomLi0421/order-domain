@@ -9,6 +9,7 @@ import com.orderdomain.service.PlacedOrder;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
 
@@ -23,18 +24,16 @@ public class OrdersController {
     }
 
     @PostMapping("")
-    public ResponseEntity<?> createOrder(@RequestBody CreateOrderRequest request) {
+    public ResponseEntity<CreateOrderResponse> createOrder(@RequestBody CreateOrderRequest request) {
         if (orderService.account(request.accountId()) == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("status", 404, "message", "Unknown account"));
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
         }
 
         PlacedOrder placedOrder = orderService.createOrder(request.accountId(), request.symbol(), request.side(),
                 request.quantity(), request.price());
 
         if (placedOrder.order() == null) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(Map.of("status", 400, "message", "Unable to create order"));
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to create order");
         }
 
         CreateOrderResponse response = new CreateOrderResponse(placedOrder.trades(), placedOrder.order());
@@ -43,16 +42,14 @@ public class OrdersController {
     }
 
     @DeleteMapping("/{orderId}")
-    public ResponseEntity<?> cancelOrder(@PathVariable long orderId, @RequestBody CancelOrderRequest request) {
+    public ResponseEntity<Order> cancelOrder(@PathVariable long orderId, @RequestBody CancelOrderRequest request) {
         if (orderService.account(request.accountId()) == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("status", 404, "message", "Unknown account"));
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
         }
 
         Order order = orderService.cancelOrder(request.accountId(), orderId);
         if (order == null) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(Map.of("status", 400, "message", "Unable to cancel order"));
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to cancel order");
         }
 
         return ResponseEntity.ok(order);
