@@ -24,7 +24,7 @@ public class BooksController {
     }
 
     @GetMapping("/{symbol}")
-    public ResponseEntity<?> getOrderBook(@PathVariable String symbol) {
+    public ResponseEntity<OrderBookResponse> getOrderBook(@PathVariable String symbol) {
         OrderBook orderBook = orderService.getOrderBook(symbol);
         OrderBookResponse response = new OrderBookResponse(symbol, new ArrayList<>(), new ArrayList<>());
 
@@ -60,7 +60,7 @@ public class BooksController {
     }
 
     @PostMapping("/{symbol}/match")
-    public List<Trade> matchOrder(@PathVariable String symbol) {
-        return  orderService.match(symbol);
+    public ResponseEntity<List<Trade>> matchOrder(@PathVariable String symbol) {
+        return ResponseEntity.ok(orderService.match(symbol));
     }
 }

@@ -40,15 +40,13 @@ public class AccountsController {
     }
 
     @PostMapping("/{id}/deposits")
-    public ResponseEntity<?> deposit(@PathVariable long id, @RequestBody DepositRequest request) {
+    public ResponseEntity<Boolean> deposit(@PathVariable long id, @RequestBody DepositRequest request) {
         if (orderService.account(id) == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(Map.of("status", 404, "message", "Unknown account"));
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
         }
 
         if (!orderService.deposit(id, request.amount())) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(Map.of("status", 400, "message", "Amount must be positive"));
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Amount must be positive");
         }
 
         return ResponseEntity.ok(true);
