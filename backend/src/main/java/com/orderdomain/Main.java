@@ -4,6 +4,7 @@ import com.orderdomain.cli.Executor;
 import com.orderdomain.model.Account;
 import com.orderdomain.service.MatchingEngine;
 import com.orderdomain.service.OrderService;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -20,8 +21,9 @@ public class Main {
         accountMap.put(aliceAccount.getAccountId(), aliceAccount);
         accountMap.put(bobAccount.getAccountId(), bobAccount);
 
-        MatchingEngine matchingEngine = new MatchingEngine();
-        OrderService orderService = new OrderService(accountMap, matchingEngine);
+        ApplicationEventPublisher events = event -> {};
+        MatchingEngine matchingEngine = new MatchingEngine(events);
+        OrderService orderService = new OrderService(accountMap, matchingEngine, events);
 
         Executor executor = new Executor(orderService);
         executor.init();
