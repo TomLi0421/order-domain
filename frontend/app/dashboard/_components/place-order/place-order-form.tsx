@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { OrderSide } from "@/features/order/types";
 import { createOrder } from "@/features/order/actions";
 import { useAccount } from "@/context/AccountContext";
+import { useRouter } from "next/navigation";
 
 const placeOrderSchema = z.object({
   tradeSide: z.enum(OrderSide),
@@ -33,6 +34,7 @@ const placeOrderSchema = z.object({
 type PlaceOrderFormValues = z.infer<typeof placeOrderSchema>;
 
 export default function PlaceOrderForm() {
+  const router = useRouter();
   const { accountId } = useAccount();
   const { control, handleSubmit, reset } = useForm<PlaceOrderFormValues>({
     resolver: zodResolver(placeOrderSchema),
@@ -45,12 +47,11 @@ export default function PlaceOrderForm() {
   });
 
   const onSubmit = async (data: PlaceOrderFormValues) => {
-    console.log(data);
     const { tradeSide, quantity, price } = data;
 
     if (accountId === null || quantity === null || price === null) return;
 
-    const res = await createOrder({
+    await createOrder({
       accountId,
       symbol: "AAPL",
       side: tradeSide,
@@ -58,6 +59,7 @@ export default function PlaceOrderForm() {
       price,
     });
 
+    router.refresh();
     reset();
   };
 

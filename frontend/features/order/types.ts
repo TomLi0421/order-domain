@@ -35,8 +35,8 @@ export interface CancelOrderResponse {
 
 export interface OrderBookResponse {
   symbol: string;
-  bids: Order[];
-  asks: Order[];
+  bids: Record<number, Record<number, number>>[];
+  asks: Record<number, Record<number, number>>[];
 }
 
 export enum OrderSide {

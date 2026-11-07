@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import {
   CancelOrderRequest,
   CancelOrderResponse,
@@ -18,6 +19,7 @@ export async function createOrder(
 
   if (res.ok) {
     const accounts = await res.json();
+    revalidatePath("/dashboard", "layout");
     return accounts;
   }
 
@@ -40,6 +42,7 @@ export async function cancelOrder(
 
   if (res.ok) {
     const order = await res.json();
+    revalidatePath("/dashboard", "layout");
     return order;
   }
 

@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { useAccount } from "@/context/AccountContext";
 import { cancelOrder } from "@/features/order/actions";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -28,6 +29,7 @@ const cancelOrderSchema = z.object({
 type CancelOrderFormValues = z.infer<typeof cancelOrderSchema>;
 
 export default function CancelOrderForm() {
+  const router = useRouter();
   const { accountId } = useAccount();
   const { control, handleSubmit, reset } = useForm<CancelOrderFormValues>({
     resolver: zodResolver(cancelOrderSchema),
@@ -46,6 +48,7 @@ export default function CancelOrderForm() {
       accountId,
     });
 
+    router.refresh();
     if (!res) return;
 
     reset();
