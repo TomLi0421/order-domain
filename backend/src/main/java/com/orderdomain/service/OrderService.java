@@ -1,26 +1,34 @@
 package com.orderdomain.service;
 
 import com.orderdomain.enums.OrderSide;
+import com.orderdomain.event.OrderAcceptedEvent;
+import com.orderdomain.event.OrderCancelledEvent;
 import com.orderdomain.model.Account;
 import com.orderdomain.model.Order;
 import com.orderdomain.model.Trade;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+@Service
 public class OrderService {
+    private final ApplicationEventPublisher eventPublisher;
 
     // The account list should only have one buyer and one seller
     private Map<Long, Account> accountMap;
     private Map<String, OrderBook> orderBookMap; // Symbol -> OrderBook
     private MatchingEngine matchingEngine;
 
-    public OrderService(Map<Long, Account> accountMap, MatchingEngine matchingEngine) {
+    public OrderService(Map<Long, Account> accountMap, MatchingEngine matchingEngine,
+                        ApplicationEventPublisher eventPublisher) {
         this.accountMap = accountMap;
         this.orderBookMap = new HashMap<>();
         this.matchingEngine = matchingEngine;
+        this.eventPublisher = eventPublisher;
     }
 
     public Map<Long, Account> getAccountMap() {
@@ -55,6 +63,10 @@ public class OrderService {
 
         // Do the auto matching
         List<Trade> trades = match(order.symbol());
+
+        eventPublisher.publishEvent(new OrderAcceptedEvent(order.orderId(), order.accountId(), order.symbol(),
+                order.side(), order.quantity(), order.price(),
+                order.status(), order.timestamp()));
         return new PlacedOrder(trades, order);
     }
 
@@ -76,6 +88,7 @@ public class OrderService {
             orderBookMap.remove(order.symbol());
         }
 
+        eventPublisher.publishEvent(new OrderCancelledEvent(order.orderId(), order.accountId()));
         return order;
     }
 

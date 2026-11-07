@@ -1,20 +1,24 @@
 package com.orderdomain.service;
 
+import com.orderdomain.event.TradeEvent;
 import com.orderdomain.model.Account;
 import com.orderdomain.model.Order;
 import com.orderdomain.model.Trade;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
 
 @Component
 public class MatchingEngine {
+    private final ApplicationEventPublisher eventPublisher;
     private List<Trade> trades;
     private Map<Long, Order> orderMap; // orderId -> order
 
-    public MatchingEngine() {
+    public MatchingEngine(ApplicationEventPublisher eventPublisher) {
         this.trades = new ArrayList<>();
         this.orderMap = new HashMap<>();
+        this.eventPublisher = eventPublisher;
     }
 
     public List<Trade> getTrades() {
@@ -65,6 +69,10 @@ public class MatchingEngine {
             Trade trade = new Trade(symbol, bidOrder.orderId(), askOrder.orderId(), bidOrder.accountId(),
                     askOrder.accountId(), qty, settlePrice, System.currentTimeMillis());
             trades.add(trade);
+
+            eventPublisher.publishEvent(new TradeEvent(trade.tradeId(), trade.symbol(), trade.buyOrderId(),
+                    trade.sellOrderId(), trade.buyerAccountId(), trade.sellerAccountId(),
+                    trade.quantity(), trade.price(), trade.timestamp()));
             return true;
         }
 
