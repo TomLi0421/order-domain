@@ -15,16 +15,16 @@ public class OrderEventLogger {
 
     @EventListener
     public void handleOrderAcceptedEvent(OrderAcceptedEvent event) {
-        System.out.println("Order created " + event);
+        log.info("Order created " + event);
     }
 
     @EventListener
     public void handleOrderCancelledEvent(OrderCancelledEvent event) {
-        System.out.println("Order cancelled " + event);
+        log.info("Order cancelled " + event);
     }
 
     @EventListener
     public void handleMatchedEvent(TradeEvent event) {
-        System.out.println("Matched " + event);
+        log.info("Matched " + event);
     }
 }
