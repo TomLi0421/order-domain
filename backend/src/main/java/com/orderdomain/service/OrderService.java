@@ -7,7 +7,6 @@ import com.orderdomain.model.Account;
 import com.orderdomain.model.Order;
 import com.orderdomain.model.Trade;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.HashMap;
