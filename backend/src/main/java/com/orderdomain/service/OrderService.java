@@ -7,14 +7,12 @@ import com.orderdomain.model.Account;
 import com.orderdomain.model.Order;
 import com.orderdomain.model.Trade;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-@Service
 public class OrderService {
     private final ApplicationEventPublisher eventPublisher;
 
@@ -61,12 +59,13 @@ public class OrderService {
         orderBookMap.computeIfAbsent(symbol, s -> new OrderBook(s)).enqueueOrder(order);
         matchingEngine.getOrderMap().put(order.orderId(), order);
 
-        // Do the auto matching
-        List<Trade> trades = match(order.symbol());
-
         eventPublisher.publishEvent(new OrderAcceptedEvent(order.orderId(), order.accountId(), order.symbol(),
                 order.side(), order.quantity(), order.price(),
                 order.status(), order.timestamp()));
+
+        // Do the auto matching
+        List<Trade> trades = match(order.symbol());
+
         return new PlacedOrder(trades, order);
     }
 
