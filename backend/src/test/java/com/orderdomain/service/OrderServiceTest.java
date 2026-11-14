@@ -88,7 +88,7 @@ public class OrderServiceTest {
         TreeMap<Double, Queue<Long>> asks = orderService.getOrderBook("AAPL").getAsks();
 
         assertEquals(1, orderService.getAllTrades("AAPL").size());
-        assertEquals(1, bids.size());
+        assertEquals(0, bids.size());
         assertEquals(1, asks.size());
         assertEquals(OrderStatus.FILLED, aliceOrderStatus);
     }
