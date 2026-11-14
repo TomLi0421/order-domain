@@ -29,15 +29,15 @@ public class OrderService {
         this.eventPublisher = eventPublisher;
     }
 
-    public Map<Long, Account> getAccountMap() {
+    public synchronized Map<Long, Account> getAccountMap() {
         return accountMap;
     }
 
-    public Account account(long accountId) {
+    public synchronized Account account(long accountId) {
         return accountMap.get(accountId);
     }
 
-    public boolean switchAccount(long accountId) {
+    public synchronized boolean switchAccount(long accountId) {
         return accountMap.containsKey(accountId);
     }
 
@@ -105,14 +105,16 @@ public class OrderService {
     }
 
     public synchronized OrderBook getOrderBook(String symbol) {
-        return orderBookMap.get(symbol);
+        OrderBook book = orderBookMap.get(symbol);
+        if (book == null) return null;
+        return book.snapshot();
     }
 
     public synchronized List<Trade> getAllTrades() {
-        return matchingEngine.getTrades();
+        return matchingEngine.allTradeSnapshot();
     }
 
-    public List<Trade> getAllTrades(String symbol) {
+    public synchronized List<Trade> getAllTrades(String symbol) {
         return matchingEngine.getTrades()
                 .stream()
                 .filter(trade -> trade.symbol().equals(symbol))

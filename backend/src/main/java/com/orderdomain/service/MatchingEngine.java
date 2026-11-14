@@ -25,7 +25,7 @@ public class MatchingEngine {
         return trades;
     }
 
-    public synchronized Map<Long, Order> getOrderMap() {
+    public Map<Long, Order> getOrderMap() {
         return orderMap;
     }
 
@@ -77,5 +77,9 @@ public class MatchingEngine {
         }
 
         return false;
+    }
+
+    public List<Trade> allTradeSnapshot() {
+        return List.copyOf(trades);
     }
 }

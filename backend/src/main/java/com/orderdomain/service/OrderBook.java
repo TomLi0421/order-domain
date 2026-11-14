@@ -70,4 +70,18 @@ public class OrderBook {
 
         return true;
     }
+
+    public OrderBook snapshot() {
+        OrderBook copy = new OrderBook(this.symbol);
+        copy.bids.clear();
+        copy.asks.clear();
+
+        for (Map.Entry<Double, Queue<Long>> e : bids.entrySet()) {
+            copy.bids.put(e.getKey(), new ArrayDeque<>(e.getValue()));
+        }
+        for (Map.Entry<Double, Queue<Long>> e : asks.entrySet()) {
+            copy.asks.put(e.getKey(), new ArrayDeque<>(e.getValue()));
+        }
+        return copy;
+    }
 }
