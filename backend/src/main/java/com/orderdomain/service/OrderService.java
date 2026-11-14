@@ -50,7 +50,7 @@ public class OrderService {
 
     public synchronized PlacedOrder createOrder(long accountId, String symbol, OrderSide side, int qty, double price) {
         Account account = accountMap.get(accountId);
-        if (account == null) return new PlacedOrder(List.of(), null);;
+        if (account == null) return new PlacedOrder(List.of(), null);
 
         Order order = account.createOrder(symbol, side, qty, price);
         if (order == null) return new PlacedOrder(List.of(), null);

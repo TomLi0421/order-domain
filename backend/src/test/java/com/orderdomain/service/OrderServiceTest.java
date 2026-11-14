@@ -66,7 +66,7 @@ public class OrderServiceTest {
         OrderService orderService = new OrderService(accountMap, matchingEngine, events);
 
         // Ensure the ask order place it first
-        orderService.createOrder(aliceAccount.getAccountId(), "AAPL", OrderSide.BUY, 5, 10);
+        PlacedOrder alicePlacedOrder = orderService.createOrder(aliceAccount.getAccountId(), "AAPL", OrderSide.BUY, 5, 10);
 
         Thread firstAskOrderThread = new Thread(() -> {
             orderService.createOrder(bobAccount.getAccountId(), "AAPL", OrderSide.SELL, 5, 9);
@@ -82,8 +82,15 @@ public class OrderServiceTest {
         firstAskOrderThread.join();
         secondAskOrderThread.join();
 
+        long aliceOrderId = alicePlacedOrder.order().orderId();
+        OrderStatus aliceOrderStatus = aliceAccount.getOrders().get(aliceOrderId).status();
+        TreeMap<Double, Queue<Long>> bids = orderService.getOrderBook("AAPL").getBids();
+        TreeMap<Double, Queue<Long>> asks = orderService.getOrderBook("AAPL").getAsks();
+
         assertEquals(1, orderService.getAllTrades("AAPL").size());
-        assertEquals(1, orderService.getOrderBook("AAPL").getAsks().size());
+        assertEquals(1, bids.size());
+        assertEquals(1, asks.size());
+        assertEquals(OrderStatus.FILLED, aliceOrderStatus);
     }
 
     @Test
@@ -122,15 +129,15 @@ public class OrderServiceTest {
         askOrderThread.join();
 
         long aliceOrderId = alicePlacedOrder.order().orderId();
-        OrderStatus aliceStatus = aliceAccount.getOrders().get(aliceOrderId).status();
+        OrderStatus aliceOrderStatus = aliceAccount.getOrders().get(aliceOrderId).status();
         int tradeCount = orderService.getAllTrades("AAPL").size();
         TreeMap<Double, Queue<Long>> bids = orderService.getOrderBook("AAPL").getBids();
         TreeMap<Double, Queue<Long>> asks = orderService.getOrderBook("AAPL").getAsks();
 
         // If cancel order thread run first is expected no any trade, order status set to CANCELLED, no bid order in queue
-        boolean cancelWon = tradeCount == 0 && aliceStatus == OrderStatus.CANCELLED && bids.isEmpty() && asks.size() == 1;
+        boolean cancelWon = tradeCount == 0 && aliceOrderStatus == OrderStatus.CANCELLED && bids.isEmpty() && asks.size() == 1;
         // If ask order thread run first is expected to have one trade, order status set to FILLED, no bid order in queue
-        boolean matchWon = tradeCount == 1 && aliceStatus == OrderStatus.FILLED && bids.isEmpty() && asks.isEmpty();
+        boolean matchWon = tradeCount == 1 && aliceOrderStatus == OrderStatus.FILLED && bids.isEmpty() && asks.isEmpty();
         assertTrue(cancelWon || matchWon);
     }
 }
