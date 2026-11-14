@@ -25,7 +25,7 @@ public class MatchingEngine {
         return trades;
     }
 
-    public Map<Long, Order> getOrderMap() {
+    public synchronized Map<Long, Order> getOrderMap() {
         return orderMap;
     }
 

@@ -41,7 +41,7 @@ public class OrderService {
         return accountMap.containsKey(accountId);
     }
 
-    public boolean deposit(long accountId, double amount) {
+    public synchronized boolean deposit(long accountId, double amount) {
         Account account = accountMap.get(accountId);
         if (account == null || amount <= 0) return false;
         account.deposit(amount);
@@ -104,11 +104,11 @@ public class OrderService {
         return produced;
     }
 
-    public OrderBook getOrderBook(String symbol) {
+    public synchronized OrderBook getOrderBook(String symbol) {
         return orderBookMap.get(symbol);
     }
 
-    public List<Trade> getAllTrades() {
+    public synchronized List<Trade> getAllTrades() {
         return matchingEngine.getTrades();
     }
 
