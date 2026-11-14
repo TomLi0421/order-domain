@@ -11,6 +11,7 @@ import java.util.TreeMap;
 
 public class OrderBook {
     private String symbol;
+    // Price -> Queue<Long> (Order ids)
     private TreeMap<Double, Queue<Long>> bids;
     private TreeMap<Double, Queue<Long>> asks;
 
