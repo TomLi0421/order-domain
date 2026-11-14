@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class OrderServiceTest {
 
@@ -62,23 +63,24 @@ public class OrderServiceTest {
 
         OrderService orderService = new OrderService(accountMap, matchingEngine, events);
 
-        Thread bidOrderThread = new Thread(() -> {
-            orderService.createOrder(aliceAccount.getAccountId(), "AAPL", OrderSide.BUY, 5, 10);
-        });
+        PlacedOrder placedAskOrder =  orderService.createOrder(aliceAccount.getAccountId(), "AAPL", OrderSide.BUY, 5, 10);
 
-        Thread askOrderThread = new Thread(() -> {
-            orderService.createOrder(bobAccount.getAccountId(), "AAPL", OrderSide.SELL, 5, 9);
+        Thread firstAskOrderThread = new Thread(() -> {
             orderService.createOrder(bobAccount.getAccountId(), "AAPL", OrderSide.SELL, 5, 9);
         });
 
-        bidOrderThread.start();
-        askOrderThread.start();
+        Thread secondAskOrderThread = new Thread(() -> {
+            orderService.createOrder(bobAccount.getAccountId(), "AAPL", OrderSide.SELL, 5, 8);
+        });
 
-        bidOrderThread.join();
-        askOrderThread.join();
+        firstAskOrderThread.start();
+        secondAskOrderThread.start();
+
+        firstAskOrderThread.join();
+        secondAskOrderThread.join();
 
         assertEquals(1, orderService.getAllTrades("AAPL").size());
-        assertEquals(1, orderService.getOrderBook("AAPL").getBids().size());
+        assertEquals(1, orderService.getOrderBook("AAPL").getAsks().size());
     }
 
     @Test
@@ -97,17 +99,17 @@ public class OrderServiceTest {
 
         OrderService orderService = new OrderService(accountMap, matchingEngine, events);
 
+        PlacedOrder alicePlacedOrder =  orderService.createOrder(aliceAccount.getAccountId(), "AAPL",
+                OrderSide.BUY, 5, 10);
+
         Thread bidOrderThread = new Thread(() -> {
-            PlacedOrder alicePlacedOrder =  orderService.createOrder(aliceAccount.getAccountId(), "AAPL",
-                    OrderSide.BUY, 5, 10);
             orderService.cancelOrder(aliceAccount.getAccountId(), alicePlacedOrder.order().orderId());
 
         });
 
         Thread askOrderThread = new Thread(() -> {
-            PlacedOrder bobPlacedOrder =  orderService.createOrder(aliceAccount.getAccountId(), "AAPL",
+            orderService.createOrder(bobAccount.getAccountId(), "AAPL",
                     OrderSide.SELL, 5, 9);
-            orderService.cancelOrder(bobAccount.getAccountId(), bobPlacedOrder.order().orderId());
         });
 
         bidOrderThread.start();
@@ -116,6 +118,14 @@ public class OrderServiceTest {
         bidOrderThread.join();
         askOrderThread.join();
 
-        assertEquals(0, orderService.getAllTrades("AAPL").size());
+        long aliceOrderId = alicePlacedOrder.order().orderId();
+        OrderStatus aliceStatus = aliceAccount.getOrders().get(aliceOrderId).status();
+        int tradeCount = orderService.getAllTrades("AAPL").size();
+
+        boolean cancelWon = tradeCount == 0 && aliceStatus == OrderStatus.CANCELLED;
+        boolean matchWon = tradeCount == 1 && aliceStatus == OrderStatus.FILLED;
+        assertTrue(cancelWon || matchWon,
+                () -> "cancel-vs-match must end CANCELLED with 0 trades, or FILLED with 1 trade, but was "
+                        + aliceStatus + " with " + tradeCount + " trade(s)");
     }
 }
