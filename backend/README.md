@@ -16,7 +16,7 @@ cd backend   # if you are at the repo root
 java -jar target/order-domain-1.0-SNAPSHOT.jar
 ```
 
-`./mvnw test` runs `AccountTest`, `OrderBookTest`, `MatchingEngineTest`, and `OrderDomainApplicationTests` (JUnit Jupiter 6 via `spring-boot-starter-webmvc-test`). `spring-boot:run` and the packaged jar start `com.orderdomain.OrderDomainApplication` on port **8080**. The CLI remains `com.orderdomain.Main` (run that class directly for the interactive demo). Build output stays in `target/`, which is gitignored.
+`./mvnw test` runs `AccountTest`, `OrderBookTest`, `MatchingEngineTest`, `OrderServiceTest`, and `OrderDomainApplicationTests` (JUnit Jupiter 6 via `spring-boot-starter-webmvc-test`). `spring-boot:run` and the packaged jar start `com.orderdomain.OrderDomainApplication` on port **8080**. The CLI remains `com.orderdomain.Main` (run that class directly for the interactive demo). Build output stays in `target/`, which is gitignored.
 
 `AppConfig` seeds Alice and Bob and exposes `OrderService` as a bean. `MatchingEngine` is a `@Component`. Controllers and the CLI both call `OrderService`; they only parse input and print or map HTTP status.
 
@@ -152,6 +152,18 @@ SHOW_BOOK AAPL
 - Unknown ids, non-positive amounts, and a missing book print an error on the CLI. Controllers map failures to 4xx JSON. The process does not crash.
 - `Account` does not print. `deposit` returns `false`, and `createOrder` fails, when the amount, quantity, price, or side is invalid or cash is short. `Executor` prints the error after `OrderService` returns that result.
 
+## Concurrency
+
+The book, tape, and balances must stay consistent when more than one thread calls in at once (for example overlapping REST requests).
+
+The approach is a **coarse lock on `OrderService`**. `deposit`, `createOrder`, `cancelOrder`, `match`, `getOrderBook`, and both `getAllTrades` methods are `synchronized` on the service instance. The lock is reentrant, so `createOrder` can call `match` on the same thread. There is no second lock on `Account` or `MatchingEngine`; those types are only used from this locked path.
+
+Getters return a **snapshot**, not the live book or tape. `getOrderBook` returns `OrderBook.snapshot()` taken under the lock (copied price levels and order-id queues). `getAllTrades` returns a copy of the tape. The golden source stays inside the service. Changing a returned snapshot does not change the real book; writes still go through `createOrder`, `cancelOrder`, `match`, and `deposit`.
+
+Do not treat `MatchingEngine.getOrderMap()`, `getTrades()`, or a live `Account` from `account()` / `getAccountMap()` as a thread-safe public API. Adapters should read and write only through `OrderService`.
+
+This is correctness first, not a lock-free book. `OrderServiceTest` covers concurrent create, double-fill, and cancel-versus-match. A repeatable benchmark and one recent result will be added to this README when that slice is done.
+
 ## Layout
 
 Paths below are under `backend/`.
@@ -185,11 +197,12 @@ src/test/java/com/orderdomain/
 ├── model/AccountTest.java
 └── service/
     ├── OrderBookTest.java
-    └── MatchingEngineTest.java
+    ├── MatchingEngineTest.java
+    └── OrderServiceTest.java     (concurrent create, double-fill, cancel-vs-match)
 ```
 
 Orders live on the account. The book stores price levels and order ids only. `OrderService` owns the account map, one book per symbol, and the matcher. Adapters read and write only through `OrderService` (except `BooksController`, which resolves order quantities from `MatchingEngine.getOrderMap()` when building the book response).
 
 ## Not in this phase
 
-WebSocket fan-out, a Next.js UI wired to this API (see `frontend/` at repo root), portfolio or short-sell checks, market orders, partial fills, persistence, security, JPA, Kafka/Redis, a third account, or threads.
+WebSocket fan-out, a Next.js UI wired to this API (see `frontend/` at repo root), portfolio or short-sell checks, market orders, partial fills, persistence, security, JPA, Kafka/Redis, or a third account.
