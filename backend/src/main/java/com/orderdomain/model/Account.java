@@ -78,7 +78,6 @@ public class Account {
     public Order createOrder(String symbol, OrderSide side, int qty, double price) {
         if (qty <= 0 || price <= 0) return null;
 
-
         if (!side.equals(OrderSide.BUY) && !side.equals(OrderSide.SELL)) return null;
 
         if (side.equals(OrderSide.BUY)) {

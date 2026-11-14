@@ -48,7 +48,7 @@ public class OrderService {
         return true;
     }
 
-    public PlacedOrder createOrder(long accountId, String symbol, OrderSide side, int qty, double price) {
+    public synchronized PlacedOrder createOrder(long accountId, String symbol, OrderSide side, int qty, double price) {
         Account account = accountMap.get(accountId);
         if (account == null) return new PlacedOrder(List.of(), null);;
 
@@ -69,7 +69,7 @@ public class OrderService {
         return new PlacedOrder(trades, order);
     }
 
-    public Order cancelOrder(long accountId, long orderId) {
+    public synchronized Order cancelOrder(long accountId, long orderId) {
         Account account = accountMap.get(accountId);
         if (account == null) return null;
 
@@ -91,7 +91,7 @@ public class OrderService {
         return order;
     }
 
-    public List<Trade> match(String symbol) {
+    public synchronized List<Trade> match(String symbol) {
         OrderBook orderBook = orderBookMap.get(symbol);
         if (orderBook == null) return List.of();
 

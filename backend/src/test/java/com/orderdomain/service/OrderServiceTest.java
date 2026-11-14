@@ -63,7 +63,8 @@ public class OrderServiceTest {
 
         OrderService orderService = new OrderService(accountMap, matchingEngine, events);
 
-        PlacedOrder placedAskOrder =  orderService.createOrder(aliceAccount.getAccountId(), "AAPL", OrderSide.BUY, 5, 10);
+        // Ensure the ask order place it first
+        orderService.createOrder(aliceAccount.getAccountId(), "AAPL", OrderSide.BUY, 5, 10);
 
         Thread firstAskOrderThread = new Thread(() -> {
             orderService.createOrder(bobAccount.getAccountId(), "AAPL", OrderSide.SELL, 5, 9);
