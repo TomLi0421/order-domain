@@ -24,6 +24,10 @@ cd backend
 
 The API listens on **http://localhost:8080** (`/api/v1/...`). Run `com.orderdomain.Main` in the IDE for the interactive CLI.
 
+The engine is thread-safe under a coarse lock on `OrderService`; book and tape getters return snapshots. Details: **[backend/README.md](backend/README.md#concurrency)**.
+
+Basic JMH benchmark (run command and results): **[backend/README.md](backend/README.md#benchmark)**.
+
 Full REST reference, curl demos, CLI commands, matching rules, and package layout: **[backend/README.md](backend/README.md)**.
 
 ## Frontend

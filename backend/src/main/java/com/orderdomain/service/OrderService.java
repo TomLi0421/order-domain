@@ -29,28 +29,28 @@ public class OrderService {
         this.eventPublisher = eventPublisher;
     }
 
-    public Map<Long, Account> getAccountMap() {
+    public synchronized Map<Long, Account> getAccountMap() {
         return accountMap;
     }
 
-    public Account account(long accountId) {
+    public synchronized Account account(long accountId) {
         return accountMap.get(accountId);
     }
 
-    public boolean switchAccount(long accountId) {
+    public synchronized boolean switchAccount(long accountId) {
         return accountMap.containsKey(accountId);
     }
 
-    public boolean deposit(long accountId, double amount) {
+    public synchronized boolean deposit(long accountId, double amount) {
         Account account = accountMap.get(accountId);
         if (account == null || amount <= 0) return false;
         account.deposit(amount);
         return true;
     }
 
-    public PlacedOrder createOrder(long accountId, String symbol, OrderSide side, int qty, double price) {
+    public synchronized PlacedOrder createOrder(long accountId, String symbol, OrderSide side, int qty, double price) {
         Account account = accountMap.get(accountId);
-        if (account == null) return new PlacedOrder(List.of(), null);;
+        if (account == null) return new PlacedOrder(List.of(), null);
 
         Order order = account.createOrder(symbol, side, qty, price);
         if (order == null) return new PlacedOrder(List.of(), null);
@@ -69,7 +69,7 @@ public class OrderService {
         return new PlacedOrder(trades, order);
     }
 
-    public Order cancelOrder(long accountId, long orderId) {
+    public synchronized Order cancelOrder(long accountId, long orderId) {
         Account account = accountMap.get(accountId);
         if (account == null) return null;
 
@@ -91,7 +91,7 @@ public class OrderService {
         return order;
     }
 
-    public List<Trade> match(String symbol) {
+    public synchronized List<Trade> match(String symbol) {
         OrderBook orderBook = orderBookMap.get(symbol);
         if (orderBook == null) return List.of();
 
@@ -104,15 +104,17 @@ public class OrderService {
         return produced;
     }
 
-    public OrderBook getOrderBook(String symbol) {
-        return orderBookMap.get(symbol);
+    public synchronized OrderBook getOrderBook(String symbol) {
+        OrderBook book = orderBookMap.get(symbol);
+        if (book == null) return null;
+        return book.snapshot();
     }
 
-    public List<Trade> getAllTrades() {
-        return matchingEngine.getTrades();
+    public synchronized List<Trade> getAllTrades() {
+        return matchingEngine.allTradeSnapshot();
     }
 
-    public List<Trade> getAllTrades(String symbol) {
+    public synchronized List<Trade> getAllTrades(String symbol) {
         return matchingEngine.getTrades()
                 .stream()
                 .filter(trade -> trade.symbol().equals(symbol))

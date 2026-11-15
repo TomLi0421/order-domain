@@ -38,7 +38,6 @@ public class MatchingEngine {
         // Return it if the bid price not across the ask
         if (bid < ask) return false;
 
-
         Queue<Long> bidsQueue = orderBook.getBids().get(bid);
         Queue<Long> askQueue = orderBook.getAsks().get(ask);
 
@@ -47,6 +46,7 @@ public class MatchingEngine {
         Order bidOrder = orderMap.get(bidsQueue.peek());
         Order askOrder = orderMap.get(askQueue.peek());
 
+        // Only match with same qty
         if (bidOrder.quantity() == askOrder.quantity()) {
             // Match the order
             Account buyerAccount = accountMap.get(bidOrder.accountId());
@@ -54,7 +54,7 @@ public class MatchingEngine {
 
             // Using resting price to settle it
             double settlePrice = (bidOrder.orderId() > askOrder.orderId() ? ask : bid);
-            double settleAmount =  settlePrice * bidOrder.quantity();
+            double settleAmount = settlePrice * bidOrder.quantity();
 
             buyerAccount.fillOrder(bidOrder, settleAmount);
             sellerAccount.fillOrder(askOrder, settleAmount);
@@ -77,5 +77,9 @@ public class MatchingEngine {
         }
 
         return false;
+    }
+
+    public List<Trade> allTradeSnapshot() {
+        return List.copyOf(trades);
     }
 }

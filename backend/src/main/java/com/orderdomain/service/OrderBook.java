@@ -11,6 +11,7 @@ import java.util.TreeMap;
 
 public class OrderBook {
     private String symbol;
+    // Price -> Queue<Long> (Order ids)
     private TreeMap<Double, Queue<Long>> bids;
     private TreeMap<Double, Queue<Long>> asks;
 
@@ -68,5 +69,19 @@ public class OrderBook {
         if (orderQueue.isEmpty()) book.remove(order.price());
 
         return true;
+    }
+
+    public OrderBook snapshot() {
+        OrderBook copy = new OrderBook(this.symbol);
+        copy.bids.clear();
+        copy.asks.clear();
+
+        for (Map.Entry<Double, Queue<Long>> e : bids.entrySet()) {
+            copy.bids.put(e.getKey(), new ArrayDeque<>(e.getValue()));
+        }
+        for (Map.Entry<Double, Queue<Long>> e : asks.entrySet()) {
+            copy.asks.put(e.getKey(), new ArrayDeque<>(e.getValue()));
+        }
+        return copy;
     }
 }

@@ -5,6 +5,7 @@ import com.orderdomain.enums.OrderStatus;
 import com.orderdomain.model.Account;
 import com.orderdomain.model.Order;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -17,6 +18,7 @@ class MatchingEngineTest {
 
     @Test
     void matchingEmptyOrderBook() {
+        ApplicationEventPublisher events = event -> {};
         Account aliceAccount = new Account("Alice");
         Account bobAccount = new Account("Bob");
 
@@ -25,13 +27,14 @@ class MatchingEngineTest {
         accountMap.put(bobAccount.getAccountId(), bobAccount);
 
         OrderBook orderBook = new OrderBook("VOO");
-        MatchingEngine matchingEngine = new MatchingEngine();
+        MatchingEngine matchingEngine = new MatchingEngine(events);
 
         assertFalse(matchingEngine.match(orderBook, accountMap));
     }
 
     @Test
     void matchingUncrossOrderBook() {
+        ApplicationEventPublisher events = event -> {};
         Account aliceAccount = new Account("Alice");
         Account bobAccount = new Account("Bob");
 
@@ -50,7 +53,7 @@ class MatchingEngineTest {
         orderBook.enqueueOrder(aliceOrder);
         orderBook.enqueueOrder(bobOrder);
 
-        MatchingEngine matchingEngine = new MatchingEngine();
+        MatchingEngine matchingEngine = new MatchingEngine(events);
 
         assertFalse(matchingEngine.match(orderBook, accountMap));
         assertEquals(OrderStatus.PENDING, aliceOrder.status());
@@ -60,6 +63,7 @@ class MatchingEngineTest {
 
     @Test
     void matchingRestingAsk() {
+        ApplicationEventPublisher events = event -> {};
         Account aliceAccount = new Account("Alice");
         Account bobAccount = new Account("Bob");
 
@@ -67,7 +71,7 @@ class MatchingEngineTest {
         accountMap.put(aliceAccount.getAccountId(), aliceAccount);
         accountMap.put(bobAccount.getAccountId(), bobAccount);
 
-        MatchingEngine matchingEngine = new MatchingEngine();
+        MatchingEngine matchingEngine = new MatchingEngine(events);
 
         aliceAccount.deposit(10000.0);
 
@@ -97,6 +101,7 @@ class MatchingEngineTest {
 
     @Test
     void matchingRestingBid() {
+        ApplicationEventPublisher events = event -> {};
         Account aliceAccount = new Account("Alice");
         Account bobAccount = new Account("Bob");
 
@@ -104,7 +109,7 @@ class MatchingEngineTest {
         accountMap.put(aliceAccount.getAccountId(), aliceAccount);
         accountMap.put(bobAccount.getAccountId(), bobAccount);
 
-        MatchingEngine matchingEngine = new MatchingEngine();
+        MatchingEngine matchingEngine = new MatchingEngine(events);
 
         aliceAccount.deposit(10000.0);
 
@@ -134,6 +139,7 @@ class MatchingEngineTest {
 
     @Test
     void matchingImbalanceQty() {
+        ApplicationEventPublisher events = event -> {};
         Account aliceAccount = new Account("Alice");
         Account bobAccount = new Account("Bob");
 
@@ -143,7 +149,7 @@ class MatchingEngineTest {
 
         aliceAccount.deposit(10000.0);
 
-        MatchingEngine matchingEngine = new MatchingEngine();
+        MatchingEngine matchingEngine = new MatchingEngine(events);
 
         String symbol = "VOO";
         OrderBook orderBook = new OrderBook(symbol);
@@ -168,6 +174,7 @@ class MatchingEngineTest {
 
     @Test
     void matchingInFIFOOrdering() {
+        ApplicationEventPublisher events = event -> {};
         Account aliceAccount = new Account("Alice");
         Account bobAccount = new Account("Bob");
 
@@ -175,7 +182,7 @@ class MatchingEngineTest {
         accountMap.put(aliceAccount.getAccountId(), aliceAccount);
         accountMap.put(bobAccount.getAccountId(), bobAccount);
 
-        MatchingEngine matchingEngine = new MatchingEngine();
+        MatchingEngine matchingEngine = new MatchingEngine(events);
 
         aliceAccount.deposit(10000.0);
 
@@ -211,6 +218,7 @@ class MatchingEngineTest {
 
     @Test
     void matchingBestBid() {
+        ApplicationEventPublisher events = event -> {};
         Account aliceAccount = new Account("Alice");
         Account bobAccount = new Account("Bob");
 
@@ -218,7 +226,7 @@ class MatchingEngineTest {
         accountMap.put(aliceAccount.getAccountId(), aliceAccount);
         accountMap.put(bobAccount.getAccountId(), bobAccount);
 
-        MatchingEngine matchingEngine = new MatchingEngine();
+        MatchingEngine matchingEngine = new MatchingEngine(events);
 
         aliceAccount.deposit(10000.0);
 
