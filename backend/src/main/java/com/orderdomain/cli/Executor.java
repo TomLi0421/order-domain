@@ -58,8 +58,9 @@ public class Executor {
                     createOrder(symbol, side, qty, price);
                 }
                 case "CANCEL_ORDER" -> {
-                    long orderId = Long.parseLong(commandsList[1]);
-                    cancelOrder(orderId);
+                    String symbol = commandsList[1];
+                    long orderId = Long.parseLong(commandsList[2]);
+                    cancelOrder(symbol, orderId);
                 }
                 case "MATCH_ORDERS" -> {
                     String symbol = commandsList[1];
@@ -112,8 +113,8 @@ public class Executor {
             case "SWITCH_ACCOUNT" -> System.out.println("Usage: SWITCH_ACCOUNT <accountId>");
             case "DEPOSIT" -> System.out.println("Usage: DEPOSIT <amount>");
             case "CREATE_ORDER" -> System.out.println("Usage: CREATE_ORDER <symbol> <side> <qty> <price>");
-            case "CANCEL_ORDER" -> System.out.println("Usage: CANCEL_ORDER <orderId>");
-            case "MATCH_ORDERS" -> System.out.println("Usage: MATCH_ORDERS <symbol>"); // TODO: should change it to auto match
+            case "CANCEL_ORDER" -> System.out.println("Usage: CANCEL_ORDER <symbol> <orderId>");
+            case "MATCH_ORDERS" -> System.out.println("Usage: MATCH_ORDERS <symbol>");
             case "SHOW_BOOK" -> System.out.println("Usage: SHOW_BOOK <symbol>");
             default -> System.out.println("ERROR: Missing arguments. Type 'HELP' for available commands.");
         }
@@ -188,8 +189,8 @@ public class Executor {
         }
     }
 
-    private void cancelOrder(long orderId) {
-        Order order = orderService.cancelOrder(selectedAccountId, orderId);
+    private void cancelOrder(String symbol, long orderId) {
+        Order order = orderService.cancelOrder(selectedAccountId, symbol, orderId);
 
         if (order == null) {
             System.out.println("ERROR: Order not found or not PENDING.");

@@ -22,6 +22,7 @@ public class OrderService {
     private Map<String, OrderBook> orderBookMap; // Symbol -> OrderBook
     private MatchingEngine matchingEngine;
     private final ConcurrentHashMap<String, Object> symbolLockMap = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Long, Object> accountLockMap = new ConcurrentHashMap<>();
 
     public OrderService(Map<Long, Account> accountMap, MatchingEngine matchingEngine,
                         ApplicationEventPublisher eventPublisher) {
@@ -44,19 +45,23 @@ public class OrderService {
     }
 
     public synchronized boolean deposit(long accountId, double amount) {
-        Account account = accountMap.get(accountId);
-        if (account == null || amount <= 0) return false;
-        account.deposit(amount);
-        return true;
+        Object accountIdLock = accountLockMap.computeIfAbsent(accountId, k -> new Object());
+
+        synchronized (accountIdLock) {
+            Account account = accountMap.get(accountId);
+            if (account == null || amount <= 0) return false;
+            account.deposit(amount);
+            return true;
+        }
     }
 
     public PlacedOrder createOrder(long accountId, String symbol, OrderSide side, int qty, double price) {
-        Account account = accountMap.get(accountId);
-        if (account == null) return new PlacedOrder(List.of(), null);
-
         Object symbolLock = symbolLockMap.computeIfAbsent(symbol, k -> new Object());
 
         synchronized(symbolLock) {
+            Account account = accountMap.get(accountId);
+            if (account == null) return new PlacedOrder(List.of(), null);
+
             Order order = account.createOrder(symbol, side, qty, price);
             if (order == null) return new PlacedOrder(List.of(), null);
 
@@ -74,15 +79,16 @@ public class OrderService {
         }
     }
 
-    public Order cancelOrder(long accountId, long orderId) {
-        Account account = accountMap.get(accountId);
-        if (account == null) return null;
+    public Order cancelOrder(long accountId, String symbol, long orderId) {
+        Object symbolLock = symbolLockMap.computeIfAbsent(symbol, k -> new Object());
 
-        Order order = account.cancelOrder(orderId);
-        if (order == null) return null;
-
-        Object symbolLock = symbolLockMap.computeIfAbsent(order.symbol(), k -> new Object());
         synchronized (symbolLock) {
+            Account account = accountMap.get(accountId);
+            if (account == null) return null;
+
+            Order order = account.cancelOrder(orderId);
+            if (order == null) return null;
+
             OrderBook orderBook = orderBookMap.get(order.symbol());
             if (orderBook == null) return null;
 
@@ -132,6 +138,7 @@ public class OrderService {
 
     public List<Trade> getAllTrades(String symbol) {
         Object symbolLock = symbolLockMap.computeIfAbsent(symbol, k -> new Object());
+
         synchronized (symbolLock) {
             return matchingEngine.getTrades()
                     .stream()

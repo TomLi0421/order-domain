@@ -42,12 +42,12 @@ public class OrdersController {
     }
 
     @DeleteMapping("/{orderId}")
-    public ResponseEntity<Order> cancelOrder(@PathVariable long orderId, @RequestBody CancelOrderRequest request) {
+    public ResponseEntity<Order> cancelOrder(@PathVariable String symbol, @PathVariable long orderId, @RequestBody CancelOrderRequest request) {
         if (orderService.account(request.accountId()) == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
         }
 
-        Order order = orderService.cancelOrder(request.accountId(), orderId);
+        Order order = orderService.cancelOrder(request.accountId(), symbol, orderId);
         if (order == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to cancel order");
         }
