@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class OrderService {
     private final ApplicationEventPublisher eventPublisher;
@@ -20,6 +21,7 @@ public class OrderService {
     private Map<Long, Account> accountMap;
     private Map<String, OrderBook> orderBookMap; // Symbol -> OrderBook
     private MatchingEngine matchingEngine;
+    private final ConcurrentHashMap<String, Object> symbolLockMap = new ConcurrentHashMap<>();
 
     public OrderService(Map<Long, Account> accountMap, MatchingEngine matchingEngine,
                         ApplicationEventPublisher eventPublisher) {
@@ -30,7 +32,7 @@ public class OrderService {
     }
 
     public synchronized Map<Long, Account> getAccountMap() {
-        return accountMap;
+        return Map.copyOf(accountMap);
     }
 
     public synchronized Account account(long accountId) {
@@ -48,76 +50,93 @@ public class OrderService {
         return true;
     }
 
-    public synchronized PlacedOrder createOrder(long accountId, String symbol, OrderSide side, int qty, double price) {
+    public PlacedOrder createOrder(long accountId, String symbol, OrderSide side, int qty, double price) {
         Account account = accountMap.get(accountId);
         if (account == null) return new PlacedOrder(List.of(), null);
 
-        Order order = account.createOrder(symbol, side, qty, price);
-        if (order == null) return new PlacedOrder(List.of(), null);
+        Object symbolLock = symbolLockMap.computeIfAbsent(symbol, k -> new Object());
 
-        // Register order link with the account
-        orderBookMap.computeIfAbsent(symbol, s -> new OrderBook(s)).enqueueOrder(order);
-        matchingEngine.getOrderMap().put(order.orderId(), order);
+        synchronized(symbolLock) {
+            Order order = account.createOrder(symbol, side, qty, price);
+            if (order == null) return new PlacedOrder(List.of(), null);
 
-        eventPublisher.publishEvent(new OrderAcceptedEvent(order.orderId(), order.accountId(), order.symbol(),
-                order.side(), order.quantity(), order.price(),
-                order.status(), order.timestamp()));
+            // Register order link with the account
+            orderBookMap.computeIfAbsent(symbol, OrderBook::new).enqueueOrder(order);
+            matchingEngine.getOrderMap().put(order.orderId(), order);
 
-        // Do the auto matching
-        List<Trade> trades = match(order.symbol());
+            eventPublisher.publishEvent(new OrderAcceptedEvent(order.orderId(), order.accountId(), order.symbol(),
+                    order.side(), order.quantity(), order.price(),
+                    order.status(), order.timestamp()));
 
-        return new PlacedOrder(trades, order);
+            // Do the auto matching
+            List<Trade> trades = match(order.symbol());
+            return new PlacedOrder(trades, order);
+        }
     }
 
-    public synchronized Order cancelOrder(long accountId, long orderId) {
+    public Order cancelOrder(long accountId, long orderId) {
         Account account = accountMap.get(accountId);
         if (account == null) return null;
 
         Order order = account.cancelOrder(orderId);
         if (order == null) return null;
 
-        OrderBook orderBook = orderBookMap.get(order.symbol());
-        if (orderBook == null) return null;
+        Object symbolLock = symbolLockMap.computeIfAbsent(order.symbol(), k -> new Object());
+        synchronized (symbolLock) {
+            OrderBook orderBook = orderBookMap.get(order.symbol());
+            if (orderBook == null) return null;
 
-        boolean removed = orderBook.dequeueOrder(order);
-        if (!removed) return null;
+            boolean removed = orderBook.dequeueOrder(order);
+            if (!removed) return null;
 
-        // clean up empty book
-        if (orderBook.getBids().isEmpty() && orderBook.getAsks().isEmpty()) {
-            orderBookMap.remove(order.symbol());
+            // clean up empty book
+            if (orderBook.getBids().isEmpty() && orderBook.getAsks().isEmpty()) {
+                orderBookMap.remove(order.symbol());
+            }
+
+            eventPublisher.publishEvent(new OrderCancelledEvent(order.orderId(), order.accountId()));
+            return order;
         }
-
-        eventPublisher.publishEvent(new OrderCancelledEvent(order.orderId(), order.accountId()));
-        return order;
     }
 
-    public synchronized List<Trade> match(String symbol) {
-        OrderBook orderBook = orderBookMap.get(symbol);
-        if (orderBook == null) return List.of();
+    public List<Trade> match(String symbol) {
+        Object symbolLock = symbolLockMap.computeIfAbsent(symbol, k -> new Object());
 
-        List<Trade> produced = new ArrayList<>();
-        while (matchingEngine.match(orderBook, accountMap)) {
-            Trade trade = matchingEngine.getTrades().getLast();
-            produced.add(trade);
+        synchronized (symbolLock) {
+            OrderBook orderBook = orderBookMap.get(symbol);
+            if (orderBook == null) return List.of();
+
+            List<Trade> produced = new ArrayList<>();
+            while (matchingEngine.match(orderBook, accountMap)) {
+                Trade trade = matchingEngine.getTrades().getLast();
+                produced.add(trade);
+            }
+
+            return produced;
         }
-
-        return produced;
     }
 
-    public synchronized OrderBook getOrderBook(String symbol) {
-        OrderBook book = orderBookMap.get(symbol);
-        if (book == null) return null;
-        return book.snapshot();
+    public OrderBook getOrderBook(String symbol) {
+        Object symbolLock = symbolLockMap.computeIfAbsent(symbol, k -> new Object());
+
+        synchronized (symbolLock) {
+            OrderBook book = orderBookMap.get(symbol);
+            if (book == null) return new OrderBook(symbol);
+            return book.snapshot();
+        }
     }
 
     public synchronized List<Trade> getAllTrades() {
         return matchingEngine.allTradeSnapshot();
     }
 
-    public synchronized List<Trade> getAllTrades(String symbol) {
-        return matchingEngine.getTrades()
-                .stream()
-                .filter(trade -> trade.symbol().equals(symbol))
-                .toList();
+    public List<Trade> getAllTrades(String symbol) {
+        Object symbolLock = symbolLockMap.computeIfAbsent(symbol, k -> new Object());
+        synchronized (symbolLock) {
+            return matchingEngine.getTrades()
+                    .stream()
+                    .filter(trade -> trade.symbol().equals(symbol))
+                    .toList();
+        }
     }
 }
