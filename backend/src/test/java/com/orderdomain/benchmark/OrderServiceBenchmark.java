@@ -24,7 +24,7 @@ public class OrderServiceBenchmark {
     private Account aliceAccount;
     private Account bobAccount;
 
-    @Setup
+    @Setup(Level.Iteration)
     public void init() {
         ApplicationEventPublisher events = event -> {};
         aliceAccount = new Account("alice");
