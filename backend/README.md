@@ -171,6 +171,7 @@ A basic JMH baseline for the coarse-locked `OrderService`, not a production perf
 Setup in `src/test/java/com/orderdomain/benchmark/OrderServiceBenchmark.java`:
 
 - 4 JMH threads sharing one `OrderService`
+- A fresh `OrderService` and deposits at the start of each warmup and measurement iteration (`@Setup(Level.Iteration)`)
 - One symbol, `AAPL`
 - Each benchmark operation is one crossing pair: Alice `BUY 5 @ 10`, then Bob `SELL 5 @ 9`
 - Throughput is pairs per second; latency is sample time per pair in nanoseconds (p50 / p99 come from the sample mode)
@@ -189,11 +190,16 @@ cd backend   # if you are at the repo root
 
 This starts JMH's own `Main`, so it does not depend on `OrderServiceBenchmark.main`. You can also run `org.openjdk.jmh.Main` from the IDE with the same include argument. If you want to run `OrderServiceBenchmark` itself, its `main` must be `public static void main`.
 
-The same service instance is reused for the whole trial, so the trade tape and account order maps grow during the run and later samples can drift. Treat the number as a coarse baseline. Re-run on a quiet machine and replace the result below.
+Each warmup and measurement iteration starts with a fresh `OrderService`, accounts, engine, and deposits (`@Setup(Level.Iteration)`). The trade tape and account order maps can still grow within one iteration, so later samples in that iteration can drift. Treat the number as a coarse baseline. Re-run on a quiet machine and replace the result below.
 
 ### Recent result
 
-Not recorded yet. After a local run, paste the date, machine (OS, CPU, JDK), `measureMatchingThroughput` (`thrpt`, ops/s), and `measureMatchingLatency` sample p50 / p99.
+- Date: 2026-11-16 (Hong Kong time)
+- Machine: Ubuntu 26.04.1 LTS, Intel Core Ultra 5 225H × 14, JDK Temurin 25
+- `measureMatchingThroughput` (`thrpt`): 1130656.187 ± 514570.274 ops/s (Cnt = 5)
+- `measureMatchingLatency` sample: p50 1626.000 ns/op, p90 4400.000 ns/op, p99 96896.000 ns/op
+
+The throughput error bar is wide; treat this as a coarse baseline, not a precise rating. p99 (~97 µs) is a long tail versus p50 / p90.
 
 ## Layout
 
