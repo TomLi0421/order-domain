@@ -43,8 +43,8 @@ public class OrderServiceTest {
         });
 
         aliceCreateOrderThread.start();
-        aliceCreateOrderThread.join();
         bobCreateOrderThread.start();
+        aliceCreateOrderThread.join();
         bobCreateOrderThread.join();
 
         assertEquals(8750, aliceAccount.getCashBalance());
