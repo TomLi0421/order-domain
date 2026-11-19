@@ -71,22 +71,23 @@ public class OrderService {
             Account account = accountMap.get(accountId);
             if (account == null) return new PlacedOrder(List.of(), null);
 
+            Order order;
             synchronized(accountLock) {
-                Order order = account.createOrder(symbol, side, qty, price);
+                order = account.createOrder(symbol, side, qty, price);
                 if (order == null) return new PlacedOrder(List.of(), null);
 
                 // Register order link with the account
                 orderBookMap.computeIfAbsent(symbol, OrderBook::new).enqueueOrder(order);
                 matchingEngine.getOrderMap().put(order.orderId(), order);
-
-                eventPublisher.publishEvent(new OrderAcceptedEvent(order.orderId(), order.accountId(), order.symbol(),
-                        order.side(), order.quantity(), order.price(),
-                        order.status(), order.timestamp()));
-
-                // Do the auto matching
-                List<Trade> trades = match(order.symbol());
-                return new PlacedOrder(trades, order);
             }
+
+            eventPublisher.publishEvent(new OrderAcceptedEvent(order.orderId(), order.accountId(), order.symbol(),
+                    order.side(), order.quantity(), order.price(),
+                    order.status(), order.timestamp()));
+
+            // Do the auto matching
+            List<Trade> trades = match(order.symbol());
+            return new PlacedOrder(trades, order);
         }
     }
 

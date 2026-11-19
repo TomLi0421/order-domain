@@ -61,13 +61,11 @@ public class MatchingEngine {
             Object sellerAccountLock = accountLockMap.computeIfAbsent(sellerAccount.getAccountId(), k -> new Object());
 
             // Using the smaller accountId lock first, to make other method in this sequence to avoid deadlock
-            if (buyerAccount.getAccountId() > sellerAccount.getAccountId()) {
-                synchronized (sellerAccountLock) {
-                    buyerAccount.fillOrder(bidOrder, settleAmount);
-                    sellerAccount.fillOrder(askOrder, settleAmount);
-                }
-            } else {
-                synchronized (buyerAccountLock) {
+            Object firstLock = buyerAccount.getAccountId() > sellerAccount.getAccountId() ? sellerAccountLock : buyerAccountLock;
+            Object secondLock = buyerAccount.getAccountId() > sellerAccount.getAccountId() ? buyerAccountLock : sellerAccountLock;
+
+            synchronized (firstLock) {
+                synchronized (secondLock) {
                     buyerAccount.fillOrder(bidOrder, settleAmount);
                     sellerAccount.fillOrder(askOrder, settleAmount);
                 }
