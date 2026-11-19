@@ -26,19 +26,19 @@ public class MatchingEngine {
         return orderMap;
     }
 
-    public boolean match(OrderBook orderBook, Map<Long, Account> accountMap, Map<Long, Object> accountLockMap) {
-        if (orderBook.getBids().isEmpty() || orderBook.getAsks().isEmpty()) return false;
+    public Trade match(OrderBook orderBook, Map<Long, Account> accountMap, Map<Long, Object> accountLockMap) {
+        if (orderBook.getBids().isEmpty() || orderBook.getAsks().isEmpty()) return null;
 
         double bid = orderBook.getBids().firstKey();
         double ask = orderBook.getAsks().firstKey();
 
         // Return it if the bid price not across the ask
-        if (bid < ask) return false;
+        if (bid < ask) return null;
 
         Queue<Long> bidsQueue = orderBook.getBids().get(bid);
         Queue<Long> askQueue = orderBook.getAsks().get(ask);
 
-        if (!orderMap.containsKey(bidsQueue.peek()) || !orderMap.containsKey(askQueue.peek())) return false;
+        if (!orderMap.containsKey(bidsQueue.peek()) || !orderMap.containsKey(askQueue.peek())) return null;
 
         Order bidOrder = orderMap.get(bidsQueue.peek());
         Order askOrder = orderMap.get(askQueue.peek());
@@ -81,10 +81,10 @@ public class MatchingEngine {
             eventPublisher.publishEvent(new TradeEvent(trade.tradeId(), trade.symbol(), trade.buyOrderId(),
                     trade.sellOrderId(), trade.buyerAccountId(), trade.sellerAccountId(),
                     trade.quantity(), trade.price(), trade.timestamp()));
-            return true;
+            return trade;
         }
 
-        return false;
+        return null;
     }
 
     public List<Trade> getTradesSnapshot() {

@@ -31,7 +31,7 @@ class MatchingEngineTest {
         OrderBook orderBook = new OrderBook("VOO");
         MatchingEngine matchingEngine = new MatchingEngine(events);
 
-        assertFalse(matchingEngine.match(orderBook, accountMap, accountLockMap));
+        assertNull(matchingEngine.match(orderBook, accountMap, accountLockMap));
     }
 
     @Test
@@ -58,7 +58,7 @@ class MatchingEngineTest {
 
         MatchingEngine matchingEngine = new MatchingEngine(events);
 
-        assertFalse(matchingEngine.match(orderBook, accountMap, accountLockMap));
+        assertNull(matchingEngine.match(orderBook, accountMap, accountLockMap));
         assertEquals(OrderStatus.PENDING, aliceOrder.status());
         assertEquals(OrderStatus.PENDING, bobOrder.status());
         assertEquals(5000.0, aliceAccount.getReservedBalance());
@@ -93,7 +93,7 @@ class MatchingEngineTest {
         TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
         TreeMap<Double, Queue<Long>> askOrders = orderBook.getAsks();
 
-        assertTrue(matchingEngine.match(orderBook, accountMap, accountLockMap));
+        assertNotNull(matchingEngine.match(orderBook, accountMap, accountLockMap));
         assertTrue(bidOrders.isEmpty());
         assertTrue(askOrders.isEmpty());
         assertEquals(OrderStatus.FILLED, aliceAccount.findOrder(aliceOrder.orderId()).status());
@@ -132,7 +132,7 @@ class MatchingEngineTest {
         TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
         TreeMap<Double, Queue<Long>> askOrders = orderBook.getAsks();
 
-        assertTrue(matchingEngine.match(orderBook, accountMap, accountLockMap));
+        assertNotNull(matchingEngine.match(orderBook, accountMap, accountLockMap));
         assertTrue(bidOrders.isEmpty());
         assertTrue(askOrders.isEmpty());
         assertEquals(OrderStatus.FILLED, aliceAccount.findOrder(aliceOrder.orderId()).status());
@@ -170,7 +170,7 @@ class MatchingEngineTest {
         TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
         TreeMap<Double, Queue<Long>> askOrders = orderBook.getAsks();
 
-        assertFalse(matchingEngine.match(orderBook, accountMap, accountLockMap));
+        assertNull(matchingEngine.match(orderBook, accountMap, accountLockMap));
         assertFalse(bidOrders.isEmpty());
         assertFalse(askOrders.isEmpty());
         assertEquals(OrderStatus.PENDING, aliceAccount.findOrder(aliceOrder.orderId()).status());
@@ -213,7 +213,7 @@ class MatchingEngineTest {
         Queue<Long> bidQueue = bidOrders.get(aliceSecondOrder.price());
 
         // Place bid order in same price, first order should be filled, second order still remain in the bid queue
-        assertTrue(matchingEngine.match(orderBook, accountMap, accountLockMap));
+        assertNotNull(matchingEngine.match(orderBook, accountMap, accountLockMap));
         assertFalse(bidOrders.isEmpty());
         assertTrue(askOrders.isEmpty());
         assertEquals(aliceSecondOrder.orderId(), bidQueue.peek());
@@ -255,7 +255,7 @@ class MatchingEngineTest {
         TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
         TreeMap<Double, Queue<Long>> askOrders = orderBook.getAsks();
 
-        assertTrue(matchingEngine.match(orderBook, accountMap, accountLockMap));
+        assertNotNull(matchingEngine.match(orderBook, accountMap, accountLockMap));
         assertFalse(bidOrders.isEmpty());
         assertTrue(askOrders.isEmpty());
         assertTrue(bidOrders.containsKey(999.0));

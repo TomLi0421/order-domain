@@ -145,7 +145,7 @@ public class OrderService {
             if (orderBook == null) return List.of();
 
             List<Trade> produced = new ArrayList<>();
-            while (matchingEngine.match(orderBook, accountMap, accountLockMap)) {
+            while (matchingEngine.match(orderBook, accountMap, accountLockMap) != null) {
                 Trade trade = matchingEngine.getTradesSnapshot().getLast();
                 produced.add(trade);
             }
