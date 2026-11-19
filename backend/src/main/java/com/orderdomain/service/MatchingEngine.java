@@ -9,21 +9,17 @@ import org.springframework.stereotype.Component;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 @Component
 public class MatchingEngine {
     private final ApplicationEventPublisher eventPublisher;
-    private List<Trade> trades;
+    private final List<Trade> trades = new CopyOnWriteArrayList<>();
     private Map<Long, Order> orderMap; // orderId -> order
 
     public MatchingEngine(ApplicationEventPublisher eventPublisher) {
-        this.trades = new ArrayList<>();
         this.orderMap = new ConcurrentHashMap<>();
         this.eventPublisher = eventPublisher;
-    }
-
-    public List<Trade> getTrades() {
-        return trades;
     }
 
     public Map<Long, Order> getOrderMap() {
@@ -91,7 +87,7 @@ public class MatchingEngine {
         return false;
     }
 
-    public List<Trade> allTradeSnapshot() {
+    public List<Trade> getTradesSnapshot() {
         return List.copyOf(trades);
     }
 }

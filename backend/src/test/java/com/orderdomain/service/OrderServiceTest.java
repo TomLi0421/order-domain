@@ -31,8 +31,10 @@ public class OrderServiceTest {
         accountMap.put(bobAccount.getAccountId(), bobAccount);
 
         OrderService orderService = new OrderService(accountMap, matchingEngine, events);
-        orderService.createOrder(aliceAccount.getAccountId(), "AAPL", OrderSide.BUY, 5, 10);
-        orderService.createOrder(aliceAccount.getAccountId(), "META", OrderSide.BUY, 10, 20);
+        Thread aliceCreateOrderThread = new Thread(() -> {
+            orderService.createOrder(aliceAccount.getAccountId(), "AAPL", OrderSide.BUY, 5, 10);
+            orderService.createOrder(aliceAccount.getAccountId(), "META", OrderSide.BUY, 10, 20);
+        });
 
         Thread bobCreateOrderThread = new Thread(() -> {
             orderService.createOrder(bobAccount.getAccountId(), "AAPL", OrderSide.BUY, 20, 5);
@@ -40,6 +42,8 @@ public class OrderServiceTest {
             orderService.createOrder(aliceAccount.getAccountId(), "META", OrderSide.BUY, 50, 20);
         });
 
+        aliceCreateOrderThread.start();
+        aliceCreateOrderThread.join();
         bobCreateOrderThread.start();
         bobCreateOrderThread.join();
 

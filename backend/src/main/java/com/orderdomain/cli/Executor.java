@@ -97,13 +97,13 @@ public class Executor {
             System.out.println("ERROR: No account selected. Use SWITCH_ACCOUNT <accountId>.");
             return;
         }
-        double total = account.getCashBalance() + account.getReservedBalance();
+        double total = orderService.getCashBalance(selectedAccountId) + orderService.getReservedBalance(selectedAccountId);
         System.out.printf(
                 "com.orderdomain.model.Account #%d [%s] | Available: $%.2f | Reserved: $%.2f | Total: $%.2f%n",
                 account.getAccountId(),
                 account.getHolderName(),
-                account.getCashBalance(),
-                account.getReservedBalance(),
+                orderService.getCashBalance(selectedAccountId),
+                orderService.getReservedBalance(selectedAccountId),
                 total
         );
     }
@@ -153,7 +153,7 @@ public class Executor {
         if (success) {
             Account account = orderService.account(selectedAccountId);
             System.out.printf("SUCCESS: %s's account deposited $%.2f. New Available Balance: $%.2f%n",
-                    account.getHolderName(), amount, account.getCashBalance());
+                    account.getHolderName(), amount, orderService.getCashBalance(selectedAccountId));
         } else {
             System.out.println("ERROR: Deposit failed.");
         }
@@ -171,10 +171,9 @@ public class Executor {
             return;
         }
 
-        Account account = orderService.account(selectedAccountId);
         System.out.printf("SUCCESS: com.orderdomain.model.Order #%d Created [%s %d %s @ $%.2f] | Reserved: $%.2f%n",
                 placedOrder.order().orderId(), placedOrder.order().side(), placedOrder.order().quantity(),
-                placedOrder.order().symbol(), placedOrder.order().price(), account.getReservedBalance());
+                placedOrder.order().symbol(), placedOrder.order().price(), orderService.getReservedBalance(selectedAccountId));
 
         System.out.printf("SUCCESS: Order #%d enqueued on %s %s book @ $%.2f%n",
                 placedOrder.order().orderId(), placedOrder.order().symbol(),

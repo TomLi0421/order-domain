@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Queue;
 import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -18,6 +19,7 @@ class MatchingEngineTest {
 
     @Test
     void matchingEmptyOrderBook() {
+        final Map<Long, Object> accountLockMap = new ConcurrentHashMap<>();
         ApplicationEventPublisher events = event -> {};
         Account aliceAccount = new Account("Alice");
         Account bobAccount = new Account("Bob");
@@ -29,11 +31,12 @@ class MatchingEngineTest {
         OrderBook orderBook = new OrderBook("VOO");
         MatchingEngine matchingEngine = new MatchingEngine(events);
 
-        assertFalse(matchingEngine.match(orderBook, accountMap));
+        assertFalse(matchingEngine.match(orderBook, accountMap, accountLockMap));
     }
 
     @Test
     void matchingUncrossOrderBook() {
+        final Map<Long, Object> accountLockMap = new ConcurrentHashMap<>();
         ApplicationEventPublisher events = event -> {};
         Account aliceAccount = new Account("Alice");
         Account bobAccount = new Account("Bob");
@@ -55,7 +58,7 @@ class MatchingEngineTest {
 
         MatchingEngine matchingEngine = new MatchingEngine(events);
 
-        assertFalse(matchingEngine.match(orderBook, accountMap));
+        assertFalse(matchingEngine.match(orderBook, accountMap, accountLockMap));
         assertEquals(OrderStatus.PENDING, aliceOrder.status());
         assertEquals(OrderStatus.PENDING, bobOrder.status());
         assertEquals(5000.0, aliceAccount.getReservedBalance());
@@ -63,6 +66,7 @@ class MatchingEngineTest {
 
     @Test
     void matchingRestingAsk() {
+        final Map<Long, Object> accountLockMap = new ConcurrentHashMap<>();
         ApplicationEventPublisher events = event -> {};
         Account aliceAccount = new Account("Alice");
         Account bobAccount = new Account("Bob");
@@ -89,7 +93,7 @@ class MatchingEngineTest {
         TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
         TreeMap<Double, Queue<Long>> askOrders = orderBook.getAsks();
 
-        assertTrue(matchingEngine.match(orderBook, accountMap));
+        assertTrue(matchingEngine.match(orderBook, accountMap, accountLockMap));
         assertTrue(bidOrders.isEmpty());
         assertTrue(askOrders.isEmpty());
         assertEquals(OrderStatus.FILLED, aliceAccount.findOrder(aliceOrder.orderId()).status());
@@ -101,6 +105,7 @@ class MatchingEngineTest {
 
     @Test
     void matchingRestingBid() {
+        final Map<Long, Object> accountLockMap = new ConcurrentHashMap<>();
         ApplicationEventPublisher events = event -> {};
         Account aliceAccount = new Account("Alice");
         Account bobAccount = new Account("Bob");
@@ -127,7 +132,7 @@ class MatchingEngineTest {
         TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
         TreeMap<Double, Queue<Long>> askOrders = orderBook.getAsks();
 
-        assertTrue(matchingEngine.match(orderBook, accountMap));
+        assertTrue(matchingEngine.match(orderBook, accountMap, accountLockMap));
         assertTrue(bidOrders.isEmpty());
         assertTrue(askOrders.isEmpty());
         assertEquals(OrderStatus.FILLED, aliceAccount.findOrder(aliceOrder.orderId()).status());
@@ -139,6 +144,7 @@ class MatchingEngineTest {
 
     @Test
     void matchingImbalanceQty() {
+        final Map<Long, Object> accountLockMap = new ConcurrentHashMap<>();
         ApplicationEventPublisher events = event -> {};
         Account aliceAccount = new Account("Alice");
         Account bobAccount = new Account("Bob");
@@ -164,7 +170,7 @@ class MatchingEngineTest {
         TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
         TreeMap<Double, Queue<Long>> askOrders = orderBook.getAsks();
 
-        assertFalse(matchingEngine.match(orderBook, accountMap));
+        assertFalse(matchingEngine.match(orderBook, accountMap, accountLockMap));
         assertFalse(bidOrders.isEmpty());
         assertFalse(askOrders.isEmpty());
         assertEquals(OrderStatus.PENDING, aliceAccount.findOrder(aliceOrder.orderId()).status());
@@ -174,6 +180,7 @@ class MatchingEngineTest {
 
     @Test
     void matchingInFIFOOrdering() {
+        final Map<Long, Object> accountLockMap = new ConcurrentHashMap<>();
         ApplicationEventPublisher events = event -> {};
         Account aliceAccount = new Account("Alice");
         Account bobAccount = new Account("Bob");
@@ -206,7 +213,7 @@ class MatchingEngineTest {
         Queue<Long> bidQueue = bidOrders.get(aliceSecondOrder.price());
 
         // Place bid order in same price, first order should be filled, second order still remain in the bid queue
-        assertTrue(matchingEngine.match(orderBook, accountMap));
+        assertTrue(matchingEngine.match(orderBook, accountMap, accountLockMap));
         assertFalse(bidOrders.isEmpty());
         assertTrue(askOrders.isEmpty());
         assertEquals(aliceSecondOrder.orderId(), bidQueue.peek());
@@ -218,6 +225,7 @@ class MatchingEngineTest {
 
     @Test
     void matchingBestBid() {
+        final Map<Long, Object> accountLockMap = new ConcurrentHashMap<>();
         ApplicationEventPublisher events = event -> {};
         Account aliceAccount = new Account("Alice");
         Account bobAccount = new Account("Bob");
@@ -247,7 +255,7 @@ class MatchingEngineTest {
         TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
         TreeMap<Double, Queue<Long>> askOrders = orderBook.getAsks();
 
-        assertTrue(matchingEngine.match(orderBook, accountMap));
+        assertTrue(matchingEngine.match(orderBook, accountMap, accountLockMap));
         assertFalse(bidOrders.isEmpty());
         assertTrue(askOrders.isEmpty());
         assertTrue(bidOrders.containsKey(999.0));

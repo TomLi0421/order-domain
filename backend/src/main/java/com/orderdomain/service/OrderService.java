@@ -9,7 +9,6 @@ import com.orderdomain.model.Trade;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -43,6 +42,24 @@ public class OrderService {
 
         synchronized(accountIdLock) {
             return accountMap.get(accountId);
+        }
+    }
+
+    public double getCashBalance(long accountId) {
+        Object accountIdLock = accountLockMap.computeIfAbsent(accountId, k -> new Object());
+        synchronized(accountIdLock) {
+            Account account = accountMap.get(accountId);
+            if (account == null) return -1;
+            return account.getCashBalance();
+        }
+    }
+
+    public double getReservedBalance(long accountId) {
+        Object accountIdLock = accountLockMap.computeIfAbsent(accountId, k -> new Object());
+        synchronized(accountIdLock) {
+            Account account = accountMap.get(accountId);
+            if (account == null) return -1;
+            return account.getReservedBalance();
         }
     }
 
@@ -129,7 +146,7 @@ public class OrderService {
 
             List<Trade> produced = new ArrayList<>();
             while (matchingEngine.match(orderBook, accountMap, accountLockMap)) {
-                Trade trade = matchingEngine.getTrades().getLast();
+                Trade trade = matchingEngine.getTradesSnapshot().getLast();
                 produced.add(trade);
             }
 
@@ -147,18 +164,14 @@ public class OrderService {
         }
     }
 
-    public synchronized List<Trade> getAllTrades() {
-        return matchingEngine.allTradeSnapshot();
+    public List<Trade> getAllTrades() {
+        return matchingEngine.getTradesSnapshot();
     }
 
     public List<Trade> getAllTrades(String symbol) {
-        Object symbolLock = symbolLockMap.computeIfAbsent(symbol, k -> new Object());
-
-        synchronized (symbolLock) {
-            return matchingEngine.getTrades()
-                    .stream()
-                    .filter(trade -> trade.symbol().equals(symbol))
-                    .toList();
-        }
+        return matchingEngine.getTradesSnapshot()
+                .stream()
+                .filter(trade -> trade.symbol().equals(symbol))
+                .toList();
     }
 }

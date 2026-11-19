@@ -41,7 +41,7 @@ public class OrdersController {
         return ResponseEntity.ok(response);
     }
 
-    @DeleteMapping("/{orderId}")
+    @DeleteMapping("/{symbol}/{orderId}")
     public ResponseEntity<Order> cancelOrder(@PathVariable String symbol, @PathVariable long orderId, @RequestBody CancelOrderRequest request) {
         if (orderService.account(request.accountId()) == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
