@@ -30,7 +30,7 @@ Base path: `/api/v1`. Seeded accounts are Alice (`1001`) and Bob (`1002`). Money
 | `GET` | `/accounts/{id}` | One account (balance and orders). Unknown id → 404 |
 | `POST` | `/accounts/{id}/deposits` | Body `{"amount":10000}`. Rejects non-positive amount |
 | `POST` | `/orders` | Body `accountId`, `symbol`, `side`, `quantity`, `price`. Rests, auto-matches once, returns `{trades, order}` |
-| `DELETE` | `/orders/{orderId}` | Body `{"accountId":1001}`. Cancel a PENDING order owned by that account |
+| `DELETE` | `/orders/{symbol}/{orderId}` | Body `{"accountId":1001}`. Cancel a PENDING order owned by that account on that symbol |
 | `GET` | `/books/{symbol}` | Asks and bids. Each price maps order id → quantity. Unknown symbol → empty book |
 | `POST` | `/books/{symbol}/match` | Explicit match loop (same as CLI `MATCH_ORDERS`). Returns trades from that call, possibly empty |
 | `GET` | `/trades` | Session trade tape |
@@ -90,7 +90,7 @@ Run `com.orderdomain.Main`. Type `HELP` for commands. Input is case-insensitive.
 | `DEPOSIT <amount>` | Add cash to the selected account's available balance |
 | `BALANCE` | Show available, reserved, and total cash |
 | `CREATE_ORDER <symbol> <side> <qty> <price>` | Place a PENDING order, rest it, auto-match once. BUY reserves `qty × price`. SELL does not check holdings |
-| `CANCEL_ORDER <orderId>` | Cancel a PENDING order on the selected account and remove it from the book. BUY reserved cash returns to available |
+| `CANCEL_ORDER <symbol> <orderId>` | Cancel a PENDING order on the selected account and remove it from that symbol's book. BUY reserved cash returns to available |
 | `MATCH_ORDERS <symbol>` | Run the matcher again. `CREATE_ORDER` already does this for the new order's symbol |
 | `SHOW_BOOK <symbol>` | Print asks high to low, then bids high to low. Each level lists order ids in FIFO order |
 | `TRADES` | Print the session trade tape |
@@ -156,17 +156,19 @@ SHOW_BOOK AAPL
 
 The book, tape, and balances must stay consistent when more than one thread calls in at once (for example overlapping REST requests).
 
-The approach is a **coarse lock on `OrderService`**. `deposit`, `createOrder`, `cancelOrder`, `match`, `getOrderBook`, and both `getAllTrades` methods are `synchronized` on the service instance. The lock is reentrant, so `createOrder` can call `match` on the same thread. There is no second lock on `Account` or `MatchingEngine`; those types are only used from this locked path.
+The approach is **per-symbol serialization plus per-account locks**. Each symbol has its own lock (`symbolLockMap`). `createOrder`, `cancelOrder`, `match`, and `getOrderBook` take that symbol's lock, so two symbols can proceed in parallel. Account cash, reserved cash, and fills use a separate lock per account (`accountLockMap`). `deposit`, `getCashBalance`, and `getReservedBalance` take only the account lock. When a path needs both (placing or cancelling an order, or filling two accounts in `match`), it takes the symbol lock first, then account locks in ascending `accountId` order, to avoid deadlock.
 
-Getters return a **snapshot**, not the live book or tape. `getOrderBook` returns `OrderBook.snapshot()` taken under the lock (copied price levels and order-id queues). `getAllTrades` returns a copy of the tape. The golden source stays inside the service. Changing a returned snapshot does not change the real book; writes still go through `createOrder`, `cancelOrder`, `match`, and `deposit`.
+`createOrder` holds the placing account's lock only around reserve and enqueue, then releases it before `match` (it still holds the symbol lock). `MatchingEngine.match` locks both the buyer and the seller, smaller `accountId` first, and returns the `Trade` it just produced, or `null` if nothing matched. The shared tape is a `CopyOnWriteArrayList`; `getAllTrades` and `getAllTrades(symbol)` return a snapshot copy and do not use the service instance lock.
 
-Do not treat `MatchingEngine.getOrderMap()`, `getTrades()`, or a live `Account` from `account()` / `getAccountMap()` as a thread-safe public API. Adapters should read and write only through `OrderService`.
+Getters return a **snapshot** or a value taken under the lock, not a live book or tape. `getOrderBook` returns `OrderBook.snapshot()` taken under the symbol lock. `getCashBalance` and `getReservedBalance` read under the account lock. The golden source stays inside the service. Changing a returned book snapshot does not change the real book; writes still go through `createOrder`, `cancelOrder`, `match`, and `deposit`.
+
+Do not treat `MatchingEngine.getOrderMap()`, or a live `Account` from `account()` / `getAccountMap()`, as a thread-safe public API. `account()` is safe for an existence check (`null` or not). Adapters should read balances through `getCashBalance` / `getReservedBalance`, and should read and write only through `OrderService`.
 
 This is correctness first, not a lock-free book. `OrderServiceTest` covers concurrent create, double-fill, and cancel-versus-match. The repeatable JMH baseline is documented in [Benchmark](#benchmark).
 
 ## Benchmark
 
-A basic JMH baseline for the coarse-locked `OrderService`, not a production performance suite. `./mvnw test` does not run it.
+A basic JMH baseline, not a production performance suite. The result below was recorded under the earlier coarse lock on `OrderService`. This branch uses per-symbol and per-account locks; re-run and replace the numbers if you want a new official baseline. `./mvnw test` does not run it.
 
 Setup in `src/test/java/com/orderdomain/benchmark/OrderServiceBenchmark.java`:
 
