@@ -8,6 +8,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 public class MatchingEngine {
@@ -17,7 +18,7 @@ public class MatchingEngine {
 
     public MatchingEngine(ApplicationEventPublisher eventPublisher) {
         this.trades = new ArrayList<>();
-        this.orderMap = new HashMap<>();
+        this.orderMap = new ConcurrentHashMap<>();
         this.eventPublisher = eventPublisher;
     }
 
@@ -29,7 +30,7 @@ public class MatchingEngine {
         return orderMap;
     }
 
-    public boolean match(OrderBook orderBook, Map<Long, Account> accountMap) {
+    public boolean match(OrderBook orderBook, Map<Long, Account> accountMap, Map<Long, Object> accountLockMap) {
         if (orderBook.getBids().isEmpty() || orderBook.getAsks().isEmpty()) return false;
 
         double bid = orderBook.getBids().firstKey();
@@ -56,8 +57,21 @@ public class MatchingEngine {
             double settlePrice = (bidOrder.orderId() > askOrder.orderId() ? ask : bid);
             double settleAmount = settlePrice * bidOrder.quantity();
 
-            buyerAccount.fillOrder(bidOrder, settleAmount);
-            sellerAccount.fillOrder(askOrder, settleAmount);
+            Object buyerAccountLock = accountLockMap.computeIfAbsent(buyerAccount.getAccountId(), k -> new Object());
+            Object sellerAccountLock = accountLockMap.computeIfAbsent(sellerAccount.getAccountId(), k -> new Object());
+
+            // Using the smaller accountId lock first, to make other method in this sequence to avoid deadlock
+            if (buyerAccount.getAccountId() > sellerAccount.getAccountId()) {
+                synchronized (sellerAccountLock) {
+                    buyerAccount.fillOrder(bidOrder, settleAmount);
+                    sellerAccount.fillOrder(askOrder, settleAmount);
+                }
+            } else {
+                synchronized (buyerAccountLock) {
+                    buyerAccount.fillOrder(bidOrder, settleAmount);
+                    sellerAccount.fillOrder(askOrder, settleAmount);
+                }
+            }
 
             // Remove the order from the order book
             orderBook.dequeueOrder(bidOrder);

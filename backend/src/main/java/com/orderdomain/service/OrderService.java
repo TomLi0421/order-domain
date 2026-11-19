@@ -15,19 +15,20 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class OrderService {
+
     private final ApplicationEventPublisher eventPublisher;
 
     // The account list should only have one buyer and one seller
     private Map<Long, Account> accountMap;
     private Map<String, OrderBook> orderBookMap; // Symbol -> OrderBook
     private MatchingEngine matchingEngine;
-    private final ConcurrentHashMap<String, Object> symbolLockMap = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<Long, Object> accountLockMap = new ConcurrentHashMap<>();
+    private final Map<String, Object> symbolLockMap = new ConcurrentHashMap<>();
+    private final Map<Long, Object> accountLockMap = new ConcurrentHashMap<>();
 
     public OrderService(Map<Long, Account> accountMap, MatchingEngine matchingEngine,
                         ApplicationEventPublisher eventPublisher) {
         this.accountMap = accountMap;
-        this.orderBookMap = new HashMap<>();
+        this.orderBookMap = new ConcurrentHashMap<>();
         this.matchingEngine = matchingEngine;
         this.eventPublisher = eventPublisher;
     }
@@ -36,15 +37,21 @@ public class OrderService {
         return Map.copyOf(accountMap);
     }
 
-    public synchronized Account account(long accountId) {
-        return accountMap.get(accountId);
+    public Account account(long accountId) {
+        // Avoid doing the deposit and get the cash balance at the same time
+        Object accountIdLock = accountLockMap.computeIfAbsent(accountId, k -> new Object());
+
+        synchronized(accountIdLock) {
+            return accountMap.get(accountId);
+        }
     }
 
-    public synchronized boolean switchAccount(long accountId) {
+    public boolean switchAccount(long accountId) {
         return accountMap.containsKey(accountId);
     }
 
-    public synchronized boolean deposit(long accountId, double amount) {
+    public boolean deposit(long accountId, double amount) {
+        // Could be doing the deposit at the same time
         Object accountIdLock = accountLockMap.computeIfAbsent(accountId, k -> new Object());
 
         synchronized (accountIdLock) {
@@ -56,52 +63,59 @@ public class OrderService {
     }
 
     public PlacedOrder createOrder(long accountId, String symbol, OrderSide side, int qty, double price) {
+        // Avoid one symbol creating order blocking another symbol
         Object symbolLock = symbolLockMap.computeIfAbsent(symbol, k -> new Object());
+        Object accountLock = accountLockMap.computeIfAbsent(accountId, k -> new Object());
 
         synchronized(symbolLock) {
             Account account = accountMap.get(accountId);
             if (account == null) return new PlacedOrder(List.of(), null);
 
-            Order order = account.createOrder(symbol, side, qty, price);
-            if (order == null) return new PlacedOrder(List.of(), null);
+            synchronized(accountLock) {
+                Order order = account.createOrder(symbol, side, qty, price);
+                if (order == null) return new PlacedOrder(List.of(), null);
 
-            // Register order link with the account
-            orderBookMap.computeIfAbsent(symbol, OrderBook::new).enqueueOrder(order);
-            matchingEngine.getOrderMap().put(order.orderId(), order);
+                // Register order link with the account
+                orderBookMap.computeIfAbsent(symbol, OrderBook::new).enqueueOrder(order);
+                matchingEngine.getOrderMap().put(order.orderId(), order);
 
-            eventPublisher.publishEvent(new OrderAcceptedEvent(order.orderId(), order.accountId(), order.symbol(),
-                    order.side(), order.quantity(), order.price(),
-                    order.status(), order.timestamp()));
+                eventPublisher.publishEvent(new OrderAcceptedEvent(order.orderId(), order.accountId(), order.symbol(),
+                        order.side(), order.quantity(), order.price(),
+                        order.status(), order.timestamp()));
 
-            // Do the auto matching
-            List<Trade> trades = match(order.symbol());
-            return new PlacedOrder(trades, order);
+                // Do the auto matching
+                List<Trade> trades = match(order.symbol());
+                return new PlacedOrder(trades, order);
+            }
         }
     }
 
     public Order cancelOrder(long accountId, String symbol, long orderId) {
         Object symbolLock = symbolLockMap.computeIfAbsent(symbol, k -> new Object());
+        Object accountLock = accountLockMap.computeIfAbsent(accountId, k -> new Object());
 
         synchronized (symbolLock) {
             Account account = accountMap.get(accountId);
             if (account == null) return null;
 
-            Order order = account.cancelOrder(orderId);
-            if (order == null) return null;
+            synchronized(accountLock) {
+                Order order = account.cancelOrder(orderId);
+                if (order == null) return null;
 
-            OrderBook orderBook = orderBookMap.get(order.symbol());
-            if (orderBook == null) return null;
+                OrderBook orderBook = orderBookMap.get(order.symbol());
+                if (orderBook == null) return null;
 
-            boolean removed = orderBook.dequeueOrder(order);
-            if (!removed) return null;
+                boolean removed = orderBook.dequeueOrder(order);
+                if (!removed) return null;
 
-            // clean up empty book
-            if (orderBook.getBids().isEmpty() && orderBook.getAsks().isEmpty()) {
-                orderBookMap.remove(order.symbol());
+                // clean up empty book
+                if (orderBook.getBids().isEmpty() && orderBook.getAsks().isEmpty()) {
+                    orderBookMap.remove(order.symbol());
+                }
+
+                eventPublisher.publishEvent(new OrderCancelledEvent(order.orderId(), order.accountId()));
+                return order;
             }
-
-            eventPublisher.publishEvent(new OrderCancelledEvent(order.orderId(), order.accountId()));
-            return order;
         }
     }
 
@@ -113,7 +127,7 @@ public class OrderService {
             if (orderBook == null) return List.of();
 
             List<Trade> produced = new ArrayList<>();
-            while (matchingEngine.match(orderBook, accountMap)) {
+            while (matchingEngine.match(orderBook, accountMap, accountLockMap)) {
                 Trade trade = matchingEngine.getTrades().getLast();
                 produced.add(trade);
             }
