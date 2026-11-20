@@ -67,8 +67,8 @@ public class OrderService {
         Object accountIdLock = accountLockMap.computeIfAbsent(accountId, k -> new Object());
         synchronized(accountIdLock) {
             Account account = accountMap.get(accountId);
-            if (account == null) return null;
-            return account.getOrders();
+            if (account == null) return Map.of();
+            return Map.copyOf(account.getOrders());
         }
     }
 
