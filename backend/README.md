@@ -168,7 +168,7 @@ This is correctness first, not a lock-free book. `OrderServiceTest` covers concu
 
 ## Benchmark
 
-A basic JMH baseline, not a production performance suite. The result below was recorded under the earlier coarse lock on `OrderService`. This branch uses per-symbol and per-account locks; re-run and replace the numbers if you want a new official baseline. `./mvnw test` does not run it.
+A basic JMH baseline, not a production performance suite. The result below was recorded on main after the per-symbol and per-account lock change. `./mvnw test` does not run it.
 
 Setup in `src/test/java/com/orderdomain/benchmark/OrderServiceBenchmark.java`:
 
@@ -196,12 +196,11 @@ Each warmup and measurement iteration starts with a fresh `OrderService`, accoun
 
 ### Recent result
 
-- Date: 2026-11-16 (Hong Kong time)
-- Machine: Ubuntu 26.04.1 LTS, Intel Core Ultra 5 225H × 14, JDK Temurin 25
-- `measureMatchingThroughput` (`thrpt`): 1130656.187 ± 514570.274 ops/s (Cnt = 5)
-- `measureMatchingLatency` sample: p50 1626.000 ns/op, p90 4400.000 ns/op, p99 96896.000 ns/op
+- Date: 2026-11-20 (Hong Kong time)
+- `measureMatchingThroughput` (`thrpt`): 24357.885 ± 666.209 ops/s (Cnt = 5)
+- `measureMatchingLatency` sample: p50 38336.000 ns/op, p99 111488.000 ns/op
 
-The throughput error bar is wide; treat this as a coarse baseline, not a precise rating. p99 (~97 µs) is a long tail versus p50 / p90.
+This replaces the 2026-11-16 baseline, which was recorded under the earlier coarse lock. Treat the number as a coarse baseline, not a precise rating. p99 is 111488.000 ns/op (~111 µs) versus p50 at 38336.000 ns/op (~38 µs).
 
 ## Layout
 
