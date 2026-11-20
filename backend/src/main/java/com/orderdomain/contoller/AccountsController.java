@@ -25,7 +25,9 @@ public class AccountsController {
     @GetMapping("")
     public ResponseEntity<List<GetAccountResponse>> getAccounts() {
         return ResponseEntity.ok(orderService.getAccountMap().values()
-                .stream().map(GetAccountResponse::toResponse).toList());
+                .stream()
+                .map(account -> GetAccountResponse.toResponse(account, orderService))
+                .toList());
     }
 
     @GetMapping("/{id}")
@@ -36,7 +38,7 @@ public class AccountsController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
         }
 
-        return ResponseEntity.ok(GetAccountResponse.toResponse(account));
+        return ResponseEntity.ok(GetAccountResponse.toResponse(account, orderService));
     }
 
     @PostMapping("/{id}/deposits")

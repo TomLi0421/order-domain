@@ -8,40 +8,37 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 @Component
 public class MatchingEngine {
     private final ApplicationEventPublisher eventPublisher;
-    private List<Trade> trades;
+    private final List<Trade> trades = new CopyOnWriteArrayList<>();
     private Map<Long, Order> orderMap; // orderId -> order
 
     public MatchingEngine(ApplicationEventPublisher eventPublisher) {
-        this.trades = new ArrayList<>();
-        this.orderMap = new HashMap<>();
+        this.orderMap = new ConcurrentHashMap<>();
         this.eventPublisher = eventPublisher;
-    }
-
-    public List<Trade> getTrades() {
-        return trades;
     }
 
     public Map<Long, Order> getOrderMap() {
         return orderMap;
     }
 
-    public boolean match(OrderBook orderBook, Map<Long, Account> accountMap) {
-        if (orderBook.getBids().isEmpty() || orderBook.getAsks().isEmpty()) return false;
+    public Trade match(OrderBook orderBook, Map<Long, Account> accountMap, Map<Long, Object> accountLockMap) {
+        if (orderBook.getBids().isEmpty() || orderBook.getAsks().isEmpty()) return null;
 
         double bid = orderBook.getBids().firstKey();
         double ask = orderBook.getAsks().firstKey();
 
         // Return it if the bid price not across the ask
-        if (bid < ask) return false;
+        if (bid < ask) return null;
 
         Queue<Long> bidsQueue = orderBook.getBids().get(bid);
         Queue<Long> askQueue = orderBook.getAsks().get(ask);
 
-        if (!orderMap.containsKey(bidsQueue.peek()) || !orderMap.containsKey(askQueue.peek())) return false;
+        if (!orderMap.containsKey(bidsQueue.peek()) || !orderMap.containsKey(askQueue.peek())) return null;
 
         Order bidOrder = orderMap.get(bidsQueue.peek());
         Order askOrder = orderMap.get(askQueue.peek());
@@ -56,8 +53,19 @@ public class MatchingEngine {
             double settlePrice = (bidOrder.orderId() > askOrder.orderId() ? ask : bid);
             double settleAmount = settlePrice * bidOrder.quantity();
 
-            buyerAccount.fillOrder(bidOrder, settleAmount);
-            sellerAccount.fillOrder(askOrder, settleAmount);
+            Object buyerAccountLock = accountLockMap.computeIfAbsent(buyerAccount.getAccountId(), k -> new Object());
+            Object sellerAccountLock = accountLockMap.computeIfAbsent(sellerAccount.getAccountId(), k -> new Object());
+
+            // Using the smaller accountId lock first, to make other method in this sequence to avoid deadlock
+            Object firstLock = buyerAccount.getAccountId() > sellerAccount.getAccountId() ? sellerAccountLock : buyerAccountLock;
+            Object secondLock = buyerAccount.getAccountId() > sellerAccount.getAccountId() ? buyerAccountLock : sellerAccountLock;
+
+            synchronized (firstLock) {
+                synchronized (secondLock) {
+                    buyerAccount.fillOrder(bidOrder, settleAmount);
+                    sellerAccount.fillOrder(askOrder, settleAmount);
+                }
+            }
 
             // Remove the order from the order book
             orderBook.dequeueOrder(bidOrder);
@@ -73,13 +81,13 @@ public class MatchingEngine {
             eventPublisher.publishEvent(new TradeEvent(trade.tradeId(), trade.symbol(), trade.buyOrderId(),
                     trade.sellOrderId(), trade.buyerAccountId(), trade.sellerAccountId(),
                     trade.quantity(), trade.price(), trade.timestamp()));
-            return true;
+            return trade;
         }
 
-        return false;
+        return null;
     }
 
-    public List<Trade> allTradeSnapshot() {
+    public List<Trade> getTradesSnapshot() {
         return List.copyOf(trades);
     }
 }

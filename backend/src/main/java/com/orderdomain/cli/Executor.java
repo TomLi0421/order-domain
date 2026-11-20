@@ -58,8 +58,9 @@ public class Executor {
                     createOrder(symbol, side, qty, price);
                 }
                 case "CANCEL_ORDER" -> {
-                    long orderId = Long.parseLong(commandsList[1]);
-                    cancelOrder(orderId);
+                    String symbol = commandsList[1];
+                    long orderId = Long.parseLong(commandsList[2]);
+                    cancelOrder(symbol, orderId);
                 }
                 case "MATCH_ORDERS" -> {
                     String symbol = commandsList[1];
@@ -96,13 +97,13 @@ public class Executor {
             System.out.println("ERROR: No account selected. Use SWITCH_ACCOUNT <accountId>.");
             return;
         }
-        double total = account.getCashBalance() + account.getReservedBalance();
+        double total = orderService.getCashBalance(selectedAccountId) + orderService.getReservedBalance(selectedAccountId);
         System.out.printf(
                 "com.orderdomain.model.Account #%d [%s] | Available: $%.2f | Reserved: $%.2f | Total: $%.2f%n",
                 account.getAccountId(),
                 account.getHolderName(),
-                account.getCashBalance(),
-                account.getReservedBalance(),
+                orderService.getCashBalance(selectedAccountId),
+                orderService.getReservedBalance(selectedAccountId),
                 total
         );
     }
@@ -112,8 +113,8 @@ public class Executor {
             case "SWITCH_ACCOUNT" -> System.out.println("Usage: SWITCH_ACCOUNT <accountId>");
             case "DEPOSIT" -> System.out.println("Usage: DEPOSIT <amount>");
             case "CREATE_ORDER" -> System.out.println("Usage: CREATE_ORDER <symbol> <side> <qty> <price>");
-            case "CANCEL_ORDER" -> System.out.println("Usage: CANCEL_ORDER <orderId>");
-            case "MATCH_ORDERS" -> System.out.println("Usage: MATCH_ORDERS <symbol>"); // TODO: should change it to auto match
+            case "CANCEL_ORDER" -> System.out.println("Usage: CANCEL_ORDER <symbol> <orderId>");
+            case "MATCH_ORDERS" -> System.out.println("Usage: MATCH_ORDERS <symbol>");
             case "SHOW_BOOK" -> System.out.println("Usage: SHOW_BOOK <symbol>");
             default -> System.out.println("ERROR: Missing arguments. Type 'HELP' for available commands.");
         }
@@ -126,7 +127,7 @@ public class Executor {
                 DEPOSIT <amount>
                 BALANCE
                 CREATE_ORDER <symbol> <side> <qty> <price>
-                CANCEL_ORDER <orderId>
+                CANCEL_ORDER <symbol> <orderId>
                 MATCH_ORDERS <symbol>
                 STATUS
                 SHOW_BOOK <symbol>
@@ -152,7 +153,7 @@ public class Executor {
         if (success) {
             Account account = orderService.account(selectedAccountId);
             System.out.printf("SUCCESS: %s's account deposited $%.2f. New Available Balance: $%.2f%n",
-                    account.getHolderName(), amount, account.getCashBalance());
+                    account.getHolderName(), amount, orderService.getCashBalance(selectedAccountId));
         } else {
             System.out.println("ERROR: Deposit failed.");
         }
@@ -170,10 +171,9 @@ public class Executor {
             return;
         }
 
-        Account account = orderService.account(selectedAccountId);
         System.out.printf("SUCCESS: com.orderdomain.model.Order #%d Created [%s %d %s @ $%.2f] | Reserved: $%.2f%n",
                 placedOrder.order().orderId(), placedOrder.order().side(), placedOrder.order().quantity(),
-                placedOrder.order().symbol(), placedOrder.order().price(), account.getReservedBalance());
+                placedOrder.order().symbol(), placedOrder.order().price(), orderService.getReservedBalance(selectedAccountId));
 
         System.out.printf("SUCCESS: Order #%d enqueued on %s %s book @ $%.2f%n",
                 placedOrder.order().orderId(), placedOrder.order().symbol(),
@@ -188,8 +188,8 @@ public class Executor {
         }
     }
 
-    private void cancelOrder(long orderId) {
-        Order order = orderService.cancelOrder(selectedAccountId, orderId);
+    private void cancelOrder(String symbol, long orderId) {
+        Order order = orderService.cancelOrder(selectedAccountId, symbol, orderId);
 
         if (order == null) {
             System.out.println("ERROR: Order not found or not PENDING.");
@@ -210,7 +210,7 @@ public class Executor {
 
         printBalance();
 
-        Map<Long, Order> orders = account.getOrders();
+        Map<Long, Order> orders = orderService.getOrders(account.getAccountId());
 
         if (orders.isEmpty()) {
             System.out.println("No order on this account.");

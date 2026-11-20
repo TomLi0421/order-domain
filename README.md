@@ -24,7 +24,7 @@ cd backend
 
 The API listens on **http://localhost:8080** (`/api/v1/...`). Run `com.orderdomain.Main` in the IDE for the interactive CLI.
 
-The engine is thread-safe under a coarse lock on `OrderService`; book and tape getters return snapshots. Details: **[backend/README.md](backend/README.md#concurrency)**.
+The engine is thread-safe with per-symbol locks for book and match work, and per-account locks for cash and fills; book, tape, and balance reads return snapshots or values taken under those locks. Details: **[backend/README.md](backend/README.md#concurrency)**.
 
 Basic JMH benchmark (run command and results): **[backend/README.md](backend/README.md#benchmark)**.
 
