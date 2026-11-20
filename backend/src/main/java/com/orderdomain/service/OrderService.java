@@ -63,6 +63,15 @@ public class OrderService {
         }
     }
 
+    public Map<Long, Order> getOrders(long accountId) {
+        Object accountIdLock = accountLockMap.computeIfAbsent(accountId, k -> new Object());
+        synchronized(accountIdLock) {
+            Account account = accountMap.get(accountId);
+            if (account == null) return null;
+            return account.getOrders();
+        }
+    }
+
     public boolean switchAccount(long accountId) {
         return accountMap.containsKey(accountId);
     }
@@ -118,13 +127,13 @@ public class OrderService {
 
             synchronized(accountLock) {
                 Order order = account.cancelOrder(orderId);
-                if (order == null) return null;
+                if (order == null) return order;
 
                 OrderBook orderBook = orderBookMap.get(order.symbol());
-                if (orderBook == null) return null;
+                if (orderBook == null) return order;
 
                 boolean removed = orderBook.dequeueOrder(order);
-                if (!removed) return null;
+                if (!removed) return order;
 
                 // clean up empty book
                 if (orderBook.getBids().isEmpty() && orderBook.getAsks().isEmpty()) {

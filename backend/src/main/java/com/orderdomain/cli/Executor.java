@@ -127,7 +127,7 @@ public class Executor {
                 DEPOSIT <amount>
                 BALANCE
                 CREATE_ORDER <symbol> <side> <qty> <price>
-                CANCEL_ORDER <orderId>
+                CANCEL_ORDER <symbol> <orderId>
                 MATCH_ORDERS <symbol>
                 STATUS
                 SHOW_BOOK <symbol>
@@ -210,7 +210,7 @@ public class Executor {
 
         printBalance();
 
-        Map<Long, Order> orders = account.getOrders();
+        Map<Long, Order> orders = orderService.getOrders(account.getAccountId());
 
         if (orders.isEmpty()) {
             System.out.println("No order on this account.");

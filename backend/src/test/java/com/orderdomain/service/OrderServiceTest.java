@@ -170,5 +170,41 @@ public class OrderServiceTest {
         // If ask order thread run first is expected to have one trade, order status set to FILLED, no bid order in queue
         boolean matchWon = tradeCount == 1 && aliceOrderStatus == OrderStatus.FILLED && bids.isEmpty() && asks.isEmpty();
         assertTrue(cancelWon || matchWon);
+        double balance = cancelWon ? 10000 : 9950;
+        assertEquals(balance, orderService.getCashBalance(aliceAccount.getAccountId()));
+    }
+
+    @Test
+    void depositVersusCreate() throws InterruptedException {
+        ApplicationEventPublisher events = event -> {};
+        Account aliceAccount = new Account("Alice");
+
+        Map<Long, Account> accountMap = new HashMap<>();
+        accountMap.put(aliceAccount.getAccountId(), aliceAccount);
+
+        MatchingEngine matchingEngine = new MatchingEngine(events);
+        OrderService orderService = new OrderService(accountMap, matchingEngine, events);
+        double orderBidPrice = 10;
+
+        Thread depositThread = new Thread(() -> {
+           orderService.deposit(aliceAccount.getAccountId(), 10000);
+        });
+
+        Thread createOrderThread = new Thread(() -> {
+            orderService.createOrder(aliceAccount.getAccountId(), "AAPL",
+                    OrderSide.BUY, 5, orderBidPrice);
+        });
+
+        depositThread.start();
+        createOrderThread.start();
+        depositThread.join();
+        createOrderThread.join();
+
+        boolean createWon = !orderService.getOrders(aliceAccount.getAccountId()).isEmpty();
+        double cash = orderService.getCashBalance(aliceAccount.getAccountId());
+
+        boolean depositFirst = createWon && cash == 9950;
+        boolean createFirst  = !createWon && cash == 10000;
+        assertTrue(depositFirst || createFirst);
     }
 }
