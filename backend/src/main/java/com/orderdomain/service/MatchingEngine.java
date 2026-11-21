@@ -15,7 +15,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class MatchingEngine {
     private final ApplicationEventPublisher eventPublisher;
     private final List<Trade> trades = new CopyOnWriteArrayList<>();
-    private Map<Long, Order> orderMap; // orderId -> order
+    private final Map<Long, Order> orderMap; // orderId -> order
 
     public MatchingEngine(ApplicationEventPublisher eventPublisher) {
         this.orderMap = new ConcurrentHashMap<>();

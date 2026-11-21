@@ -10,10 +10,10 @@ import java.util.Queue;
 import java.util.TreeMap;
 
 public class OrderBook {
-    private String symbol;
+    private final String symbol;
     // Price -> Queue<Long> (Order ids)
-    private TreeMap<Double, Queue<Long>> bids;
-    private TreeMap<Double, Queue<Long>> asks;
+    private final TreeMap<Double, Queue<Long>> bids;
+    private final TreeMap<Double, Queue<Long>> asks;
 
     public OrderBook(String symbol) {
         this.symbol = symbol;

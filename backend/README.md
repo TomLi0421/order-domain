@@ -160,11 +160,57 @@ The approach is **per-symbol serialization plus per-account locks**. Each symbol
 
 `createOrder` holds the placing account's lock only around reserve and enqueue, then releases it before `match` (it still holds the symbol lock). `MatchingEngine.match` locks both the buyer and the seller, smaller `accountId` first, and returns the `Trade` it just produced, or `null` if nothing matched. The shared tape is a `CopyOnWriteArrayList`; `getAllTrades` and `getAllTrades(symbol)` return a snapshot copy and do not use the service instance lock.
 
-Getters return a **snapshot** or a value taken under the lock, not a live book or tape. `getOrderBook` returns `OrderBook.snapshot()` taken under the symbol lock. `getCashBalance` and `getReservedBalance` read under the account lock. The golden source stays inside the service. Changing a returned book snapshot does not change the real book; writes still go through `createOrder`, `cancelOrder`, `match`, and `deposit`.
+Getters return a **snapshot** or a value taken under the lock, not a live book or tape. `getOrderBook` returns `OrderBook.snapshot()` taken under the symbol lock. `getCashBalance` and `getReservedBalance` read under the account lock. `getOrders` takes `Map.copyOf` under the account lock (`Account.getOrders()` itself is a snapshot, but that copy is only safe if it happens inside the lock; `HashMap` is not concurrent). The golden source stays inside the service. Changing a returned book snapshot does not change the real book; writes still go through `createOrder`, `cancelOrder`, `match`, and `deposit`.
 
-Do not treat `MatchingEngine.getOrderMap()`, or a live `Account` from `account()` / `getAccountMap()`, as a thread-safe public API. `account()` is safe for an existence check (`null` or not). Adapters should read balances through `getCashBalance` / `getReservedBalance`, and should read and write only through `OrderService`.
+Do not treat `MatchingEngine.getOrderMap()`, or a live `Account` from `account()` / `getAccountMap()`, as a thread-safe public API. `account()` is safe for an existence check (`null` or not) and for reading `accountId` / `holderName` (those fields are `final`). Adapters should read balances through `getCashBalance` / `getReservedBalance`, orders through `getOrders`, and should read and write only through `OrderService`.
 
-This is correctness first, not a lock-free book. `OrderServiceTest` covers concurrent create, double-fill, and cancel-versus-match. The repeatable JMH baseline is documented in [Benchmark](#benchmark).
+This is correctness first, not a lock-free book. `OrderServiceTest` covers concurrent create, double-fill, cancel-versus-match, and deposit-versus-create. The repeatable JMH baseline is documented in [Benchmark](#benchmark).
+
+### Lock order
+
+When a path needs both a symbol lock and one or more account locks, the order is fixed: **symbol lock first**, then account locks by **ascending `accountId`**. Same-account buyer and seller share one monitor and are reentrant.
+
+- `OrderService.createOrder`: symbol lock, then the placing account lock. The account lock is released after reserve and enqueue, **before** `match`. The symbol lock is still held. `OrderService.match` re-enters the same symbol lock, then `MatchingEngine.match` takes buyer and seller account locks, smaller `accountId` first.
+- `OrderService.cancelOrder`: symbol lock, then the account lock.
+- `OrderService.match` and `OrderService.getOrderBook`: symbol lock only (`MatchingEngine.match` then takes account locks as above).
+- `OrderService.deposit`, `getCashBalance`, `getReservedBalance`, `getOrders`, and `account`: account lock only.
+
+### Field inventory
+
+Covering locks below apply when the field is reached through `OrderService`. `Account` methods themselves are not synchronized.
+
+**`Account.cashBalance`** — `accountLockMap` for that `accountId`.
+Writers: `Account.deposit` from `OrderService.deposit`; `Account.reserveFunds` from `Account.createOrder` (BUY) from `OrderService.createOrder`; `Account.releaseFunds` from `Account.cancelOrder` (BUY) and from `Account.fillOrder` (BUY leftover reserve); `Account.fillOrder` (SELL credits cash) from `MatchingEngine.match`.
+Readers: `Account.getCashBalance` from `OrderService.getCashBalance`; also the reserve/release checks.
+
+**`Account.reservedBalance`** — same account lock.
+Writers: `Account.reserveFunds` from `Account.createOrder` (BUY); `Account.deductReserved` and possibly `Account.releaseFunds` from `Account.fillOrder` (BUY); `Account.releaseFunds` from `Account.cancelOrder` (BUY).
+Readers: `Account.getReservedBalance` from `OrderService.getReservedBalance`.
+
+**`Account.orders`** — same account lock.
+Writers: `Account.createOrder`, `Account.fillOrder`, `Account.cancelOrder`.
+Readers: `Account.getOrders` from `OrderService.getOrders` (copy under the account lock); `Account.cancelOrder`; `Account.findOrder`.
+
+**`Account.accountId` and `Account.holderName`** — `final` after construction. Safe to read after the account lock is released.
+
+**ID generators** — not covered by symbol or account locks. Two symbols can `createOrder` or `match` in parallel, so these counters use `AtomicLong`:
+- `Order.NEXT_ORDER_ID`: `getAndIncrement()` from 1 (first order id is 1)
+- `Trade.NEXT_TRADE_ID`: `getAndIncrement()` from 1 (first trade id is 1)
+- `Account.NEXT_ACCOUNT_ID`: `incrementAndGet()` from 1000 (first account id is 1001, Alice)
+
+**`OrderService.accountMap`** — `final` reference. After construction the service only reads it. `OrderService.account` returns the live `Account` after releasing the account lock; use it for existence and holder name only. `OrderService.getAccountMap` is `synchronized` on the `OrderService` instance (a third lock, not in the two-lock order above) and returns `Map.copyOf` of live `Account` values.
+
+**`OrderService.orderBookMap`** — `final` `ConcurrentHashMap`. Reads and writes (`computeIfAbsent`, `get`, `remove`, `OrderBook.enqueueOrder` / `dequeueOrder`, `OrderBook.snapshot`) are under the symbol lock.
+
+**`OrderService.symbolLockMap` and `OrderService.accountLockMap`** — `ConcurrentHashMap` of monitor objects; `computeIfAbsent` is the write path. These are the locks themselves.
+
+**`OrderBook.bids` and `OrderBook.asks`** — `final` `TreeMap`s; contents are mutable and covered by the symbol lock. `OrderBook.getBids` / `getAsks` return live maps. `OrderService.getOrderBook` returns `OrderBook.snapshot()` taken under the symbol lock, so `BooksController` and CLI `SHOW_BOOK` iterate a copy. `MatchingEngine.match` uses the live maps only while `OrderService.match` already holds the symbol lock.
+
+**`MatchingEngine.trades`** — `CopyOnWriteArrayList`. Writer: `MatchingEngine.match` (`trades.add`, under the symbol lock, after account locks are released). Readers: `MatchingEngine.getTradesSnapshot` from `OrderService.getAllTrades` / `getAllTrades(symbol)`.
+
+**`MatchingEngine.orderMap`** — `final` `ConcurrentHashMap`. Writer: `OrderService.createOrder` (`put`, under the symbol lock and the placing account lock). Readers: `MatchingEngine.match` (under the symbol lock); `MatchingEngine.getOrderMap` returns the **live** map. `BooksController` reads it after the symbol lock is released, to resolve quantities on a book snapshot. Do not treat this as a thread-safe public snapshot. The map is not cleaned up on fill or cancel.
+
+**Event publisher** — `OrderAcceptedEvent` is published in `OrderService.createOrder` under the symbol lock after the account lock is released. `OrderCancelledEvent` is published in `OrderService.cancelOrder` under both locks. `TradeEvent` is published in `MatchingEngine.match` under the symbol lock after account locks are released. Listeners must not re-enter `OrderService` while those locks are held.
 
 ## Benchmark
 

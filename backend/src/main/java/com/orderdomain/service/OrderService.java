@@ -18,9 +18,9 @@ public class OrderService {
     private final ApplicationEventPublisher eventPublisher;
 
     // The account list should only have one buyer and one seller
-    private Map<Long, Account> accountMap;
-    private Map<String, OrderBook> orderBookMap; // Symbol -> OrderBook
-    private MatchingEngine matchingEngine;
+    private final Map<Long, Account> accountMap;
+    private final Map<String, OrderBook> orderBookMap; // Symbol -> OrderBook
+    private final MatchingEngine matchingEngine;
     private final Map<String, Object> symbolLockMap = new ConcurrentHashMap<>();
     private final Map<Long, Object> accountLockMap = new ConcurrentHashMap<>();
 
