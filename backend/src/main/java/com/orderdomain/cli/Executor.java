@@ -13,7 +13,7 @@ import java.util.Map;
 
 public class Executor {
 
-    private OrderService orderService;
+    private final OrderService orderService;
     private long selectedAccountId;
 
     public Executor(OrderService orderService) {

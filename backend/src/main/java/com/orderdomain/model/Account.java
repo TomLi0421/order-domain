@@ -6,10 +6,11 @@ import com.orderdomain.enums.OrderStatus;
 import java.util.*;
 
 public class Account {
-    private long accountId;
-    private String holderName;
+    private final long accountId;
+    private final String holderName;
     private double cashBalance;
     private double reservedBalance;
+    // Order Id -> Order
     private final Map<Long, Order> orders = new HashMap<>();
 
     private static long nextAccountId = 1000;
@@ -36,7 +37,7 @@ public class Account {
     }
 
     public Map<Long, Order> getOrders() {
-        return Collections.unmodifiableMap(orders);
+        return Map.copyOf(orders);
     }
 
     public boolean deposit(double amount) {
