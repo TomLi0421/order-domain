@@ -20,6 +20,69 @@ java -jar target/order-domain-1.0-SNAPSHOT.jar
 
 `AppConfig` seeds Alice and Bob and exposes `OrderService` as a bean. `MatchingEngine` is a `@Component`. Controllers and the CLI both call `OrderService`; they only parse input and print or map HTTP status.
 
+## Linux run and debug
+
+Practice these steps on a Linux machine from `backend/`. macOS Terminal is not this slice.
+
+### Start, stop, restart
+
+Start with `./mvnw spring-boot:run`. Stop with Ctrl+C in that terminal. Run the same start command again to restart. The process is `com.orderdomain.OrderDomainApplication` on port **8080**.
+
+### Find the process
+
+```bash
+jps -l
+# or
+ps aux | grep OrderDomainApplication
+```
+
+`jps -l` should list `com.orderdomain.OrderDomainApplication`. Confirm the listen port with `ss -lptn | grep 8080` (or `lsof -i :8080`).
+
+### Logs
+
+`src/main/resources/application.properties` has no file appender, so logs go to the terminal running `./mvnw spring-boot:run`. Domain events are logged by `OrderEventLogger`: `handleOrderAcceptedEvent` prints `Order created`, `handleOrderCancelledEvent` prints `Order cancelled`, and `handleMatchedEvent` prints `Matched`.
+
+To grep a file without changing the app, restart with:
+
+```bash
+./mvnw spring-boot:run 2>&1 | tee /tmp/order-domain.log
+```
+
+### Debug walk
+
+Use a second terminal. `curl: (7) Failed to connect` means nothing is listening on that host and port (service down, or wrong port). An HTTP status (200 or 4xx) means the request reached the API.
+
+```bash
+# Service up, request reached the API
+curl -sS -i http://localhost:8080/api/v1/accounts
+
+# Wrong port while the service is still on 8080
+curl -sS -i http://localhost:8081/api/v1/accounts
+
+# After Ctrl+C, the same curl to 8080 fails to connect (service down)
+
+# Service up, request reached the API, but the account is unknown → HTTP 404
+curl -sS -i http://localhost:8080/api/v1/accounts/9999
+```
+
+Create and cancel on a fresh process, then read the Spring Boot terminal. The first order is `orderId` 1; if the process has already created orders, use the `orderId` from the create response.
+
+```bash
+curl -s -X POST http://localhost:8080/api/v1/accounts/1001/deposits \
+  -H 'Content-Type: application/json' \
+  -d '{"amount":10000}'
+
+curl -s -X POST http://localhost:8080/api/v1/orders \
+  -H 'Content-Type: application/json' \
+  -d '{"accountId":1001,"symbol":"AAPL","side":"BUY","quantity":10,"price":10}'
+
+curl -s -X DELETE http://localhost:8080/api/v1/orders/AAPL/1 \
+  -H 'Content-Type: application/json' \
+  -d '{"accountId":1001}'
+```
+
+Expect `Order created` then `Order cancelled` for that `orderId`.
+
 ## REST API
 
 Base path: `/api/v1`. Seeded accounts are Alice (`1001`) and Bob (`1002`). Money is JSON numbers (`double`). Failed writes return 4xx JSON `{"status":…,"message":…}`.
