@@ -4,6 +4,7 @@ import com.orderdomain.enums.OrderSide;
 import com.orderdomain.enums.OrderStatus;
 
 import java.util.*;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class Account {
     private final long accountId;
@@ -13,10 +14,10 @@ public class Account {
     // Order Id -> Order
     private final Map<Long, Order> orders = new HashMap<>();
 
-    private static long nextAccountId = 1000;
+    private static final AtomicLong NEXT_ACCOUNT_ID = new AtomicLong(1000);
 
     public Account(String holderName) {
-        this.accountId = ++nextAccountId;
+        this.accountId = NEXT_ACCOUNT_ID.incrementAndGet();
         this.holderName = holderName;
     }
 
