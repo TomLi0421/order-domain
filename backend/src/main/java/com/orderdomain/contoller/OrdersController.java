@@ -3,6 +3,7 @@ package com.orderdomain.contoller;
 import com.orderdomain.dto.request.CancelOrderRequest;
 import com.orderdomain.dto.request.CreateOrderRequest;
 import com.orderdomain.dto.response.CreateOrderResponse;
+import com.orderdomain.fix.FixParser;
 import com.orderdomain.model.Order;
 import com.orderdomain.service.OrderService;
 import com.orderdomain.service.PlacedOrder;
@@ -18,9 +19,11 @@ import java.util.Map;
 public class OrdersController {
 
     private final OrderService orderService;
+    private final FixParser fixParser;
 
-    public OrdersController(OrderService orderService) {
+    public OrdersController(OrderService orderService, FixParser fixParser) {
         this.orderService = orderService;
+        this.fixParser = fixParser;
     }
 
     @PostMapping("")
@@ -39,6 +42,13 @@ public class OrdersController {
         CreateOrderResponse response = new CreateOrderResponse(placedOrder.trades(), placedOrder.order());
 
         return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/fix")
+    public ResponseEntity<?> createOrder(@RequestBody String request) {
+        boolean isParseSuccess = fixParser.parseRequest(request);
+
+        return ResponseEntity.ok("success");
     }
 
     @DeleteMapping("/{symbol}/{orderId}")

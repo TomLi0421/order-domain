@@ -1,0 +1,21 @@
+package com.orderdomain.constant;
+
+public class FixTag {
+
+    public static final String FIX_4_1 = "FIX.4.1";
+
+    // Tag
+    public static final int ACCOUNT = 1;
+    public static final int BEGIN_STRING = 8;
+    public static final int BODY_LENGTH = 9;
+    public static final int Cl_ORD_ID = 11;
+    public static final int MSG_TYPE = 35;
+    public static final int ORDER_QTY = 38;
+    public static final int ORD_TYPE = 40;
+    public static final int PRICE = 44;
+    public static final int SENDER_COMP_ID = 49;
+    public static final int SENDING_TIME = 52;
+    public static final int SIDE = 54;
+    public static final int SYMBOL = 55;
+    public static final int TARGET_COMP_ID = 56;
+}
