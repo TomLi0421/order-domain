@@ -85,4 +85,23 @@ public class OrdersController {
 
         return ResponseEntity.ok(order);
     }
+
+    @DeleteMapping("/fix/cancel-order")
+    public ResponseEntity<Order> cancelOrder(@RequestBody String request){
+        Map<Integer, List<String>> tagValueMap = fixParser.parseFixMessage(request);
+        long accountId = Long.parseLong(fixParser.getFixMessageByTag(tagValueMap, FixTag.ACCOUNT));
+        if (orderService.account(accountId) == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
+        }
+
+        String symbol = fixParser.getFixMessageByTag(tagValueMap, FixTag.SYMBOL);
+        long orderId = Long.parseLong(fixParser.getFixMessageByTag(tagValueMap, FixTag.Cl_ORD_ID));
+
+        Order order = orderService.cancelOrder(accountId, symbol, orderId);
+        if (order == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to cancel order");
+        }
+
+        return ResponseEntity.ok(order);
+    }
 }
