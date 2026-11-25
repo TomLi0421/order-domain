@@ -1,36 +1,46 @@
 package com.orderdomain.fix;
 
-import com.orderdomain.constant.FixTag;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Component
 public class FixParser {
 
-    private static final String SOH = "\u0001";
+    private static final String FIX_DELIMITER_REGEX = "[\u0001|]";
 
-    public boolean parseFixMessage(String rawFixMessage) {
-        List<String> tagValueList = List.of(rawFixMessage.split(SOH));
+    public Map<Integer, List<String>> parseFixMessage(String rawFixMessage) {
+        final Map<Integer, List<String>> tagValueMap = new HashMap<>();
+        if (rawFixMessage.isBlank()) return tagValueMap;
+
+        // Split the tag value pair
+        List<String> tagValueList = List.of(rawFixMessage.split(FIX_DELIMITER_REGEX));
+
         for (String tagValue: tagValueList) {
-            Map<Integer, String> tagValueMap = parseTagValue(tagValue);
+            if (!tagValue.contains("=")) continue;
+            String[] tagWithValue = tagValue.split("=", 2);
 
-            switch (tagValueMap.keySet().iterator().next()) {
-                case FixTag.ACCOUNT -> {
-                    break;
-                }
+            if (tagWithValue.length < 2) continue;
+
+            try {
+                int tag = Integer.parseInt(tagWithValue[0].trim());
+                String value = tagWithValue[1].trim();
+
+                tagValueMap.computeIfAbsent(tag, k -> new ArrayList<>()).add(value);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
             }
         }
 
-        return true;
+        return tagValueMap;
     }
 
-    public Map<Integer, String> parseTagValue(String tagValue) {
-        if (!tagValue.contains("=")) return null;
-
-        List<String> tagValueList  =  List.of(tagValue.split("="));
-        if (tagValueList.size() != 2) return null;
-        return Map.of(Integer.parseInt(tagValueList.getFirst()), tagValueList.getLast());
+    // TODO: assume no repeated tag will be store
+    public String getFixMessageByTag(Map<Integer, List<String>> tagValueMap, int fixTag) {
+        List<String> values = tagValueMap.get(fixTag);
+        if (values == null || values.isEmpty()) {
+            return null;
+        }
+        return values.getFirst();
     }
 }

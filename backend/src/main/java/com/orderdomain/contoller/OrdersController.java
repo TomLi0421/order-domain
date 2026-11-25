@@ -1,8 +1,10 @@
 package com.orderdomain.contoller;
 
+import com.orderdomain.constant.FixTag;
 import com.orderdomain.dto.request.CancelOrderRequest;
 import com.orderdomain.dto.request.CreateOrderRequest;
 import com.orderdomain.dto.response.CreateOrderResponse;
+import com.orderdomain.enums.OrderSide;
 import com.orderdomain.fix.FixParser;
 import com.orderdomain.model.Order;
 import com.orderdomain.service.OrderService;
@@ -12,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -45,10 +48,28 @@ public class OrdersController {
     }
 
     @PostMapping("/fix")
-    public ResponseEntity<?> createOrder(@RequestBody String request) {
-        boolean isParseSuccess = fixParser.parseRequest(request);
+    public ResponseEntity<CreateOrderResponse> createOrder(@RequestBody String request) {
+        Map<Integer, List<String>> tagValueMap = fixParser.parseFixMessage(request);
+        long accountId = Long.parseLong(fixParser.getFixMessageByTag(tagValueMap, FixTag.ACCOUNT));
+        if (orderService.account(accountId) == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
+        }
 
-        return ResponseEntity.ok("success");
+        String symbol = fixParser.getFixMessageByTag(tagValueMap, FixTag.SYMBOL);
+        OrderSide side = Integer.parseInt(fixParser.getFixMessageByTag(tagValueMap, FixTag.SIDE)) == OrderSide.BUY.getSideNum() ? OrderSide.BUY : OrderSide.SELL;
+        int qty = Integer.parseInt(fixParser.getFixMessageByTag(tagValueMap, FixTag.ORDER_QTY));
+        double price = Double.parseDouble(fixParser.getFixMessageByTag(tagValueMap, FixTag.PRICE));
+
+        PlacedOrder placedOrder = orderService.createOrder(accountId, symbol, side,
+                qty, price);
+
+        if (placedOrder.order() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to create order");
+        }
+
+        CreateOrderResponse response = new CreateOrderResponse(placedOrder.trades(), placedOrder.order());
+
+        return ResponseEntity.ok(response);
     }
 
     @DeleteMapping("/{symbol}/{orderId}")
