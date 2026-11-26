@@ -4,18 +4,24 @@ import com.orderdomain.constant.FixTag;
 import com.orderdomain.dto.request.CancelOrderRequest;
 import com.orderdomain.dto.request.CreateOrderRequest;
 import com.orderdomain.dto.response.CreateOrderResponse;
+import com.orderdomain.enums.FixMsgType;
+import com.orderdomain.enums.FixOrderStatus;
 import com.orderdomain.enums.OrderSide;
+import com.orderdomain.enums.OrderStatus;
+import com.orderdomain.fix.FixBuilder;
 import com.orderdomain.fix.FixParser;
 import com.orderdomain.model.Order;
 import com.orderdomain.service.OrderService;
 import com.orderdomain.service.PlacedOrder;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @RestController
 @RequestMapping("/api/v1/orders")
@@ -23,10 +29,12 @@ public class OrdersController {
 
     private final OrderService orderService;
     private final FixParser fixParser;
+    private final FixBuilder fixBuilder;
 
-    public OrdersController(OrderService orderService, FixParser fixParser) {
+    public OrdersController(OrderService orderService, FixParser fixParser, FixBuilder fixBuilder) {
         this.orderService = orderService;
         this.fixParser = fixParser;
+        this.fixBuilder = fixBuilder;
     }
 
     @PostMapping("")
@@ -37,31 +45,6 @@ public class OrdersController {
 
         PlacedOrder placedOrder = orderService.createOrder(request.accountId(), request.symbol(), request.side(),
                 request.quantity(), request.price());
-
-        if (placedOrder.order() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to create order");
-        }
-
-        CreateOrderResponse response = new CreateOrderResponse(placedOrder.trades(), placedOrder.order());
-
-        return ResponseEntity.ok(response);
-    }
-
-    @PostMapping("/fix")
-    public ResponseEntity<CreateOrderResponse> createOrder(@RequestBody String request) {
-        Map<Integer, List<String>> tagValueMap = fixParser.parseFixMessage(request);
-        long accountId = Long.parseLong(fixParser.getFixMessageByTag(tagValueMap, FixTag.ACCOUNT));
-        if (orderService.account(accountId) == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
-        }
-
-        String symbol = fixParser.getFixMessageByTag(tagValueMap, FixTag.SYMBOL);
-        OrderSide side = Integer.parseInt(fixParser.getFixMessageByTag(tagValueMap, FixTag.SIDE)) == OrderSide.BUY.getSideNum() ? OrderSide.BUY : OrderSide.SELL;
-        int qty = Integer.parseInt(fixParser.getFixMessageByTag(tagValueMap, FixTag.ORDER_QTY));
-        double price = Double.parseDouble(fixParser.getFixMessageByTag(tagValueMap, FixTag.PRICE));
-
-        PlacedOrder placedOrder = orderService.createOrder(accountId, symbol, side,
-                qty, price);
 
         if (placedOrder.order() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to create order");
@@ -86,8 +69,8 @@ public class OrdersController {
         return ResponseEntity.ok(order);
     }
 
-    @DeleteMapping("/fix/cancel-order")
-    public ResponseEntity<Order> cancelOrder(@RequestBody String request){
+    @PostMapping("/fix")
+    public ResponseEntity<String> createOrder(@RequestBody String request) {
         Map<Integer, List<String>> tagValueMap = fixParser.parseFixMessage(request);
         long accountId = Long.parseLong(fixParser.getFixMessageByTag(tagValueMap, FixTag.ACCOUNT));
         if (orderService.account(accountId) == null) {
@@ -95,13 +78,34 @@ public class OrdersController {
         }
 
         String symbol = fixParser.getFixMessageByTag(tagValueMap, FixTag.SYMBOL);
-        long orderId = Long.parseLong(fixParser.getFixMessageByTag(tagValueMap, FixTag.Cl_ORD_ID));
+        String fixMsgType = fixParser.getFixMessageByTag(tagValueMap, FixTag.MSG_TYPE);
 
-        Order order = orderService.cancelOrder(accountId, symbol, orderId);
-        if (order == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to cancel order");
+        String response = "";
+        if (Objects.equals(fixMsgType, FixMsgType.NEW_ORDER_SINGLE.getCode())) {
+            OrderSide side = Integer.parseInt(fixParser.getFixMessageByTag(tagValueMap, FixTag.SIDE)) == OrderSide.BUY.getSideNum() ? OrderSide.BUY : OrderSide.SELL;
+            int qty = Integer.parseInt(fixParser.getFixMessageByTag(tagValueMap, FixTag.ORDER_QTY));
+            double price = Double.parseDouble(fixParser.getFixMessageByTag(tagValueMap, FixTag.PRICE));
+
+            PlacedOrder placedOrder = orderService.createOrder(accountId, symbol, side,
+                    qty, price);
+
+            if (placedOrder.order() == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to create order");
+            }
+
+            response = fixBuilder.buildFixMessage(placedOrder.order(), FixMsgType.NEW_ORDER_SINGLE);
+        } else if (Objects.equals(fixMsgType, FixMsgType.ORDER_CANCEL_REQUEST.getCode())) {
+            long orderId = Long.parseLong(fixParser.getFixMessageByTag(tagValueMap, FixTag.ORIG_ClORD_ID));
+            // TODO: need to extract the order id
+
+            Order order = orderService.cancelOrder(accountId, symbol, orderId);
+            if (order == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to cancel order");
+            }
+
+            response = fixBuilder.buildFixMessage(order, FixMsgType.ORDER_CANCEL_REQUEST);
         }
 
-        return ResponseEntity.ok(order);
+        return ResponseEntity.ok().contentType(MediaType.TEXT_PLAIN).body(response);
     }
 }

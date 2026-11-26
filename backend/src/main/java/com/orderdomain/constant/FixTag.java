@@ -10,12 +10,16 @@ public class FixTag {
     public static final int BODY_LENGTH = 9;
     public static final int Cl_ORD_ID = 11;
     public static final int MSG_TYPE = 35;
+    public static final int ORDER_ID = 37;
     public static final int ORDER_QTY = 38;
+    public static final int ORD_STATUS = 39;
     public static final int ORD_TYPE = 40;
+    public static final int ORIG_ClORD_ID = 41;
     public static final int PRICE = 44;
     public static final int SENDER_COMP_ID = 49;
     public static final int SENDING_TIME = 52;
     public static final int SIDE = 54;
     public static final int SYMBOL = 55;
     public static final int TARGET_COMP_ID = 56;
+    public static final int EXEC_TYPE = 150;
 }
