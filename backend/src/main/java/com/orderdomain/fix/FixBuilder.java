@@ -8,9 +8,6 @@ import com.orderdomain.enums.OrderStatus;
 import com.orderdomain.model.Order;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
-import java.util.Map;
-
 @Component
 public class FixBuilder {
 
@@ -18,9 +15,8 @@ public class FixBuilder {
         String orderSideCode = order.side() == OrderSide.BUY ? "1" : "2";
         int orderStatusCode = parseOrderStatusCode(order.status());
 
-        return FixTag.MSG_TYPE + "=" + FixMsgType.EXECUTION_REPORT + "|"
+        return FixTag.MSG_TYPE + "=" + FixMsgType.EXECUTION_REPORT.getCode() + "|"
                 + FixTag.Cl_ORD_ID + "=" + clientOrderId + "|"
-                + FixTag.ORIG_ClORD_ID + "=" + clientOrderId + "|"
                 + FixTag.ORDER_ID + "=" + order.orderId() + "|"
                 + FixTag.EXEC_TYPE + "=" + orderStatusCode + "|"
                 + FixTag.ORD_STATUS + "=" + orderStatusCode + "|"

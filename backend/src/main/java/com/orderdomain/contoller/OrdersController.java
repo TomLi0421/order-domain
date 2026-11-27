@@ -19,6 +19,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -27,6 +28,7 @@ import java.util.Objects;
 @RequestMapping("/api/v1/orders")
 public class OrdersController {
 
+    private final Map<String, Long> clOrdIdToOrderId = new HashMap<>();
     private final OrderService orderService;
     private final FixParser fixParser;
     private final FixBuilder fixBuilder;
@@ -80,6 +82,7 @@ public class OrdersController {
             }
 
             String symbol = fixParser.getFixMessageByTag(tagValueMap, FixTag.SYMBOL);
+            // Client create own order id
             String clientOrderId = fixParser.getFixMessageByTag(tagValueMap, FixTag.Cl_ORD_ID);
             String fixMsgType = fixParser.getFixMessageByTag(tagValueMap, FixTag.MSG_TYPE);
 
@@ -95,17 +98,22 @@ public class OrdersController {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to create order");
                 }
 
+                // After placing new order, map the client order id with the placed order id
+                clOrdIdToOrderId.put(clientOrderId, placedOrder.order().orderId());
+
                 response = fixBuilder.buildFixMessage(clientOrderId, placedOrder.order());
             } else if (Objects.equals(fixMsgType, FixMsgType.ORDER_CANCEL_REQUEST.getCode())) {
-                String orderIdValue = fixParser.getFixMessageByTag(tagValueMap, FixTag.ORIG_ClORD_ID);
-                long orderId = Long.parseLong(orderIdValue.split("=", 2)[0]);
+                // The orig client order id is the last client own order id, no long passing order id to cancel order
+                String origClOrdId = fixParser.getFixMessageByTag(tagValueMap, FixTag.ORIG_ClORD_ID);
+                long orderId = clOrdIdToOrderId.get(origClOrdId);
 
                 Order order = orderService.cancelOrder(accountId, symbol, orderId);
                 if (order == null) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to cancel order");
                 }
 
-                response = fixBuilder.buildFixMessage(clientOrderId, order);
+                // Return the fix message with origClOrdId
+                response = fixBuilder.buildFixMessage(clientOrderId, order) + "|" + FixTag.ORIG_ClORD_ID + "=" + origClOrdId;
             }
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
