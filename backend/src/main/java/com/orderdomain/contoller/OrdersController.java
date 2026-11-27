@@ -80,6 +80,7 @@ public class OrdersController {
             }
 
             String symbol = fixParser.getFixMessageByTag(tagValueMap, FixTag.SYMBOL);
+            String clientOrderId = fixParser.getFixMessageByTag(tagValueMap, FixTag.Cl_ORD_ID);
             String fixMsgType = fixParser.getFixMessageByTag(tagValueMap, FixTag.MSG_TYPE);
 
             if (Objects.equals(fixMsgType, FixMsgType.NEW_ORDER_SINGLE.getCode())) {
@@ -94,17 +95,17 @@ public class OrdersController {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to create order");
                 }
 
-                response = fixBuilder.buildFixMessage(placedOrder.order(), FixMsgType.NEW_ORDER_SINGLE);
+                response = fixBuilder.buildFixMessage(clientOrderId, placedOrder.order());
             } else if (Objects.equals(fixMsgType, FixMsgType.ORDER_CANCEL_REQUEST.getCode())) {
-                long orderId = Long.parseLong(fixParser.getFixMessageByTag(tagValueMap, FixTag.ORIG_ClORD_ID));
-                // TODO: need to extract the order id
+                String orderIdValue = fixParser.getFixMessageByTag(tagValueMap, FixTag.ORIG_ClORD_ID);
+                long orderId = Long.parseLong(orderIdValue.split("=", 2)[0]);
 
                 Order order = orderService.cancelOrder(accountId, symbol, orderId);
                 if (order == null) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to cancel order");
                 }
 
-                response = fixBuilder.buildFixMessage(order, FixMsgType.ORDER_CANCEL_REQUEST);
+                response = fixBuilder.buildFixMessage(clientOrderId, order);
             }
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
