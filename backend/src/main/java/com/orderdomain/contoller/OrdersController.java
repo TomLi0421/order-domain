@@ -114,6 +114,8 @@ public class OrdersController {
                 // Return the fix message with origClOrdId
                 response = fixBuilder.buildFixMessage(clientOrderId, order) + "|" + FixTag.ORIG_ClORD_ID + "=" + origClOrdId;
             }
+        } catch (ResponseStatusException e) {
+            return ResponseEntity.status(e.getStatusCode()).body(e.getReason());
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
         }
