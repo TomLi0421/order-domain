@@ -1,5 +1,6 @@
 package com.orderdomain.fix;
 
+import com.orderdomain.constant.FixTag;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -24,6 +25,7 @@ public class FixParser {
 
             try {
                 int tag = Integer.parseInt(tagWithValue[0].trim());
+                if (!FixTag.SUPPORTED_TAG.contains(tag)) throw new RuntimeException("Tag not defined for this message type");
                 String value = tagWithValue[1].trim();
 
                 tagValueMap.computeIfAbsent(tag, k -> new ArrayList<>()).add(value);

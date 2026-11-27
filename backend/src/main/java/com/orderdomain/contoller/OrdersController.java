@@ -71,39 +71,43 @@ public class OrdersController {
 
     @PostMapping("/fix")
     public ResponseEntity<String> createOrder(@RequestBody String request) {
-        Map<Integer, List<String>> tagValueMap = fixParser.parseFixMessage(request);
-        long accountId = Long.parseLong(fixParser.getFixMessageByTag(tagValueMap, FixTag.ACCOUNT));
-        if (orderService.account(accountId) == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
-        }
-
-        String symbol = fixParser.getFixMessageByTag(tagValueMap, FixTag.SYMBOL);
-        String fixMsgType = fixParser.getFixMessageByTag(tagValueMap, FixTag.MSG_TYPE);
-
         String response = "";
-        if (Objects.equals(fixMsgType, FixMsgType.NEW_ORDER_SINGLE.getCode())) {
-            OrderSide side = Integer.parseInt(fixParser.getFixMessageByTag(tagValueMap, FixTag.SIDE)) == OrderSide.BUY.getSideNum() ? OrderSide.BUY : OrderSide.SELL;
-            int qty = Integer.parseInt(fixParser.getFixMessageByTag(tagValueMap, FixTag.ORDER_QTY));
-            double price = Double.parseDouble(fixParser.getFixMessageByTag(tagValueMap, FixTag.PRICE));
-
-            PlacedOrder placedOrder = orderService.createOrder(accountId, symbol, side,
-                    qty, price);
-
-            if (placedOrder.order() == null) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to create order");
+        try {
+            Map<Integer, List<String>> tagValueMap = fixParser.parseFixMessage(request);
+            long accountId = Long.parseLong(fixParser.getFixMessageByTag(tagValueMap, FixTag.ACCOUNT));
+            if (orderService.account(accountId) == null) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
             }
 
-            response = fixBuilder.buildFixMessage(placedOrder.order(), FixMsgType.NEW_ORDER_SINGLE);
-        } else if (Objects.equals(fixMsgType, FixMsgType.ORDER_CANCEL_REQUEST.getCode())) {
-            long orderId = Long.parseLong(fixParser.getFixMessageByTag(tagValueMap, FixTag.ORIG_ClORD_ID));
-            // TODO: need to extract the order id
+            String symbol = fixParser.getFixMessageByTag(tagValueMap, FixTag.SYMBOL);
+            String fixMsgType = fixParser.getFixMessageByTag(tagValueMap, FixTag.MSG_TYPE);
 
-            Order order = orderService.cancelOrder(accountId, symbol, orderId);
-            if (order == null) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to cancel order");
+            if (Objects.equals(fixMsgType, FixMsgType.NEW_ORDER_SINGLE.getCode())) {
+                OrderSide side = Integer.parseInt(fixParser.getFixMessageByTag(tagValueMap, FixTag.SIDE)) == OrderSide.BUY.getSideNum() ? OrderSide.BUY : OrderSide.SELL;
+                int qty = Integer.parseInt(fixParser.getFixMessageByTag(tagValueMap, FixTag.ORDER_QTY));
+                double price = Double.parseDouble(fixParser.getFixMessageByTag(tagValueMap, FixTag.PRICE));
+
+                PlacedOrder placedOrder = orderService.createOrder(accountId, symbol, side,
+                        qty, price);
+
+                if (placedOrder.order() == null) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to create order");
+                }
+
+                response = fixBuilder.buildFixMessage(placedOrder.order(), FixMsgType.NEW_ORDER_SINGLE);
+            } else if (Objects.equals(fixMsgType, FixMsgType.ORDER_CANCEL_REQUEST.getCode())) {
+                long orderId = Long.parseLong(fixParser.getFixMessageByTag(tagValueMap, FixTag.ORIG_ClORD_ID));
+                // TODO: need to extract the order id
+
+                Order order = orderService.cancelOrder(accountId, symbol, orderId);
+                if (order == null) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to cancel order");
+                }
+
+                response = fixBuilder.buildFixMessage(order, FixMsgType.ORDER_CANCEL_REQUEST);
             }
-
-            response = fixBuilder.buildFixMessage(order, FixMsgType.ORDER_CANCEL_REQUEST);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
         }
 
         return ResponseEntity.ok().contentType(MediaType.TEXT_PLAIN).body(response);

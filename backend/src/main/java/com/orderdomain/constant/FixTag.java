@@ -1,5 +1,7 @@
 package com.orderdomain.constant;
 
+import java.util.Set;
+
 public class FixTag {
 
     public static final String FIX_4_1 = "FIX.4.1";
@@ -22,4 +24,11 @@ public class FixTag {
     public static final int SYMBOL = 55;
     public static final int TARGET_COMP_ID = 56;
     public static final int EXEC_TYPE = 150;
+
+    public static final Set<Integer> SUPPORTED_TAG = Set.of(
+            ACCOUNT, BEGIN_STRING, BODY_LENGTH, Cl_ORD_ID, MSG_TYPE,
+            ORDER_ID, ORDER_QTY, ORD_STATUS, ORD_TYPE, ORIG_ClORD_ID,
+            PRICE, SENDER_COMP_ID, SENDING_TIME, SIDE, SYMBOL,
+            TARGET_COMP_ID, EXEC_TYPE
+    );
 }
