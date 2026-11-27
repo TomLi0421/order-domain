@@ -5,9 +5,7 @@ import com.orderdomain.dto.request.CancelOrderRequest;
 import com.orderdomain.dto.request.CreateOrderRequest;
 import com.orderdomain.dto.response.CreateOrderResponse;
 import com.orderdomain.enums.FixMsgType;
-import com.orderdomain.enums.FixOrderStatus;
 import com.orderdomain.enums.OrderSide;
-import com.orderdomain.enums.OrderStatus;
 import com.orderdomain.fix.FixBuilder;
 import com.orderdomain.fix.FixParser;
 import com.orderdomain.model.Order;
@@ -105,8 +103,9 @@ public class OrdersController {
             } else if (Objects.equals(fixMsgType, FixMsgType.ORDER_CANCEL_REQUEST.getCode())) {
                 // The orig client order id is the last client own order id, no long passing order id to cancel order
                 String origClOrdId = fixParser.getFixMessageByTag(tagValueMap, FixTag.ORIG_ClORD_ID);
-                long orderId = clOrdIdToOrderId.get(origClOrdId);
+                if (!clOrdIdToOrderId.containsKey(origClOrdId)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown OrigClOrdID");
 
+                long orderId = clOrdIdToOrderId.get(origClOrdId);
                 Order order = orderService.cancelOrder(accountId, symbol, orderId);
                 if (order == null) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to cancel order");
