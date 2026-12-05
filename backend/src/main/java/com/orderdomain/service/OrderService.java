@@ -18,76 +18,18 @@ import java.util.concurrent.ConcurrentHashMap;
 public class OrderService {
 
     private final ApplicationEventPublisher eventPublisher;
-
-    // The account list should only have one buyer and one seller
-    private final Map<Long, Account> accountMap;
+    private final AccountService accountService;
     private final Map<String, OrderBook> orderBookMap; // Symbol -> OrderBook
     private final MatchingEngine matchingEngine;
     private final Map<String, Object> symbolLockMap = new ConcurrentHashMap<>();
     private final Map<Long, Object> accountLockMap = new ConcurrentHashMap<>();
 
-    public OrderService(Map<Long, Account> accountMap, MatchingEngine matchingEngine,
+    public OrderService(AccountService accountService, MatchingEngine matchingEngine,
                         ApplicationEventPublisher eventPublisher) {
-        this.accountMap = accountMap;
+        this.accountService = accountService;
         this.orderBookMap = new ConcurrentHashMap<>();
         this.matchingEngine = matchingEngine;
         this.eventPublisher = eventPublisher;
-    }
-
-    public synchronized Map<Long, Account> getAccountMap() {
-        return Map.copyOf(accountMap);
-    }
-
-    public Account account(long accountId) {
-        // Avoid doing the deposit and get the cash balance at the same time
-        Object accountIdLock = accountLockMap.computeIfAbsent(accountId, k -> new Object());
-
-        synchronized(accountIdLock) {
-            return accountMap.get(accountId);
-        }
-    }
-
-    public double getCashBalance(long accountId) {
-        Object accountIdLock = accountLockMap.computeIfAbsent(accountId, k -> new Object());
-        synchronized(accountIdLock) {
-            Account account = accountMap.get(accountId);
-            if (account == null) return -1;
-            return account.getCashBalance();
-        }
-    }
-
-    public double getReservedBalance(long accountId) {
-        Object accountIdLock = accountLockMap.computeIfAbsent(accountId, k -> new Object());
-        synchronized(accountIdLock) {
-            Account account = accountMap.get(accountId);
-            if (account == null) return -1;
-            return account.getReservedBalance();
-        }
-    }
-
-    public Map<Long, Order> getOrders(long accountId) {
-        Object accountIdLock = accountLockMap.computeIfAbsent(accountId, k -> new Object());
-        synchronized(accountIdLock) {
-            Account account = accountMap.get(accountId);
-            if (account == null) return Map.of();
-            return Map.copyOf(account.getOrders());
-        }
-    }
-
-    public boolean switchAccount(long accountId) {
-        return accountMap.containsKey(accountId);
-    }
-
-    public boolean deposit(long accountId, double amount) {
-        // Could be doing the deposit at the same time
-        Object accountIdLock = accountLockMap.computeIfAbsent(accountId, k -> new Object());
-
-        synchronized (accountIdLock) {
-            Account account = accountMap.get(accountId);
-            if (account == null || amount <= 0) return false;
-            account.deposit(amount);
-            return true;
-        }
     }
 
     public PlacedOrder createOrder(long accountId, String symbol, OrderSide side, int qty, double price) {
@@ -96,7 +38,7 @@ public class OrderService {
         Object accountLock = accountLockMap.computeIfAbsent(accountId, k -> new Object());
 
         synchronized(symbolLock) {
-            Account account = accountMap.get(accountId);
+            Account account = accountService.getAccountById(accountId);
             if (account == null) return new PlacedOrder(List.of(), null);
 
             Order order;
@@ -124,7 +66,7 @@ public class OrderService {
         Object accountLock = accountLockMap.computeIfAbsent(accountId, k -> new Object());
 
         synchronized (symbolLock) {
-            Account account = accountMap.get(accountId);
+            Account account = accountService.getAccountById(accountId);
             if (account == null) return null;
 
             synchronized(accountLock) {
@@ -157,9 +99,11 @@ public class OrderService {
 
             List<Trade> produced = new ArrayList<>();
             Trade trade;
-            while ((trade = matchingEngine.match(orderBook, accountMap, accountLockMap)) != null) {
-                produced.add(trade);
-            }
+
+            // TODO: fix the auto matching
+//            while ((trade = matchingEngine.match(orderBook, accountMap, accountLockMap)) != null) {
+//                produced.add(trade);
+//            }
 
             return produced;
         }

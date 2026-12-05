@@ -57,11 +57,11 @@ public class AccountsController {
 
     @PostMapping("/{id}/deposits")
     public ResponseEntity<Boolean> deposit(@PathVariable long id, @RequestBody DepositRequest request) {
-        if (orderService.account(id) == null) {
+        if (accountService.getAccountById(id) == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
         }
 
-        if (!orderService.deposit(id, request.amount())) {
+        if (!accountService.deposit(id, request.amount())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Amount must be positive");
         }
 

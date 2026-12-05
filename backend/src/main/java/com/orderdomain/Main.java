@@ -1,39 +1,54 @@
 package com.orderdomain;
 
 import com.orderdomain.cli.Executor;
-import com.orderdomain.model.Account;
+import com.orderdomain.dao.AccountDao;
+import com.orderdomain.dao.impl.AccountDaoImpl;
+import com.orderdomain.dao.mapper.AccountRowMapper;
+import com.orderdomain.service.AccountService;
 import com.orderdomain.service.MatchingEngine;
 import com.orderdomain.service.OrderService;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Properties;
 import java.util.Scanner;
 
 public class Main {
     static void main() {
-        // Buyer
-        Account aliceAccount = new Account("Alice");
-        // Seller
-        Account bobAccount = new Account("Bob");
 
-        Map<Long, Account> accountMap = new HashMap<>();
-        accountMap.put(aliceAccount.getAccountId(), aliceAccount);
-        accountMap.put(bobAccount.getAccountId(), bobAccount);
+        Properties props = new Properties();
+        try (InputStream in = Main.class.getClassLoader()
+                .getResourceAsStream("application.properties")) {
+            props.load(in);
 
-        ApplicationEventPublisher events = event -> {};
-        MatchingEngine matchingEngine = new MatchingEngine(events);
-        OrderService orderService = new OrderService(accountMap, matchingEngine, events);
+            DriverManagerDataSource dataSource = new DriverManagerDataSource();
+            dataSource.setUrl(props.getProperty("spring.datasource.url"));
+            dataSource.setUsername(props.getProperty("spring.datasource.username"));
+            dataSource.setPassword(props.getProperty("spring.datasource.password"));
+            dataSource.setDriverClassName(props.getProperty("spring.datasource.driver-class-name"));
 
-        Executor executor = new Executor(orderService);
-        executor.init();
+            JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
+            AccountDao accountDao = new AccountDaoImpl(jdbcTemplate, new AccountRowMapper());
 
-        Scanner scanner = new Scanner(System.in);
-        boolean exit = false;
-        while (!exit) {
-            System.out.print("> ");
-            String line = scanner.nextLine().trim().toUpperCase();
-            exit = executor.dispatchCommand(line);
+            AccountService accountService = new AccountService(accountDao);
+            ApplicationEventPublisher events = event -> {};
+            MatchingEngine matchingEngine = new MatchingEngine(events);
+            OrderService orderService = new OrderService(accountService, matchingEngine, events);
+            Executor executor = new Executor(accountService, orderService);
+            executor.init();
+
+            Scanner scanner = new Scanner(System.in);
+            boolean exit = false;
+            while (!exit) {
+                System.out.print("> ");
+                String line = scanner.nextLine().trim().toUpperCase();
+                exit = executor.dispatchCommand(line);
+            }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
         }
     }
 }

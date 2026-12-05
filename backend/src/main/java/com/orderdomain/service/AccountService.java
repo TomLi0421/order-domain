@@ -19,7 +19,7 @@ public class AccountService {
     }
 
     public Account getAccountById(long accountId) {
-        return accountDao.get(accountId);
+        return accountDao.get(accountId).orElse(null);
     }
 
     public Account createAccount(String holderName) {
@@ -27,4 +27,10 @@ public class AccountService {
         accountDao.create(account);
         return account;
     };
+
+    public Boolean deposit(long accountId, double amount) {
+        Account account = accountDao.get(accountId).orElse(null);
+        if (account == null || !account.deposit(amount)) return false;
+        return accountDao.updateBalance(account);
+    }
 }

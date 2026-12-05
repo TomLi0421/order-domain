@@ -9,8 +9,9 @@ import java.util.List;
 
 public record GetAccountResponse(String holderName, long accountId, double cashBalance,
                                  double reservedBalance, List<Order> orders) {
+    // TODO: fix the account order
     public static GetAccountResponse toResponse(Account account, OrderService orderService) {
         return new GetAccountResponse(account.getHolderName(), account.getAccountId(), account.getCashBalance(),
-                account.getReservedBalance(), new ArrayList<>(orderService.getOrders(account.getAccountId()).values()));
+                account.getReservedBalance(), new ArrayList<>());
     }
 }

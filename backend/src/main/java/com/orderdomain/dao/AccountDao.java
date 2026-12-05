@@ -2,11 +2,14 @@ package com.orderdomain.dao;
 
 import com.orderdomain.model.Account;
 
+import javax.swing.text.html.Option;
 import java.util.List;
+import java.util.Optional;
 
 public interface AccountDao {
 
     List<Account> getAllAccounts();
-    Account get(long id);
+    Optional<Account> get(long id);
     void create(Account account);
+    boolean updateBalance(Account account);
 }

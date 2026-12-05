@@ -8,7 +8,9 @@ import com.orderdomain.enums.FixMsgType;
 import com.orderdomain.enums.OrderSide;
 import com.orderdomain.fix.FixBuilder;
 import com.orderdomain.fix.FixParser;
+import com.orderdomain.model.Account;
 import com.orderdomain.model.Order;
+import com.orderdomain.service.AccountService;
 import com.orderdomain.service.OrderService;
 import com.orderdomain.service.PlacedOrder;
 import org.springframework.http.HttpStatus;
@@ -27,11 +29,13 @@ import java.util.Objects;
 public class OrdersController {
 
     private final Map<String, Long> clOrdIdToOrderId = new HashMap<>();
+    private final AccountService accountService;
     private final OrderService orderService;
     private final FixParser fixParser;
     private final FixBuilder fixBuilder;
 
-    public OrdersController(OrderService orderService, FixParser fixParser, FixBuilder fixBuilder) {
+    public OrdersController(AccountService accountService, OrderService orderService, FixParser fixParser, FixBuilder fixBuilder) {
+        this.accountService = accountService;
         this.orderService = orderService;
         this.fixParser = fixParser;
         this.fixBuilder = fixBuilder;
@@ -39,7 +43,7 @@ public class OrdersController {
 
     @PostMapping("")
     public ResponseEntity<CreateOrderResponse> createOrder(@RequestBody CreateOrderRequest request) {
-        if (orderService.account(request.accountId()) == null) {
+        if (accountService.getAccountById(request.accountId()) == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
         }
 
@@ -57,7 +61,7 @@ public class OrdersController {
 
     @DeleteMapping("/{symbol}/{orderId}")
     public ResponseEntity<Order> cancelOrder(@PathVariable String symbol, @PathVariable long orderId, @RequestBody CancelOrderRequest request) {
-        if (orderService.account(request.accountId()) == null) {
+        if (accountService.getAccountById(request.accountId()) == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
         }
 
@@ -75,7 +79,7 @@ public class OrdersController {
         try {
             Map<Integer, List<String>> tagValueMap = fixParser.parseFixMessage(request);
             long accountId = Long.parseLong(fixParser.getFixMessageByTag(tagValueMap, FixTag.ACCOUNT));
-            if (orderService.account(accountId) == null) {
+            if (accountService.getAccountById(accountId) == null) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
             }
 

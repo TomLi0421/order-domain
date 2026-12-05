@@ -4,26 +4,30 @@ import com.orderdomain.enums.OrderSide;
 import com.orderdomain.model.Account;
 import com.orderdomain.model.Order;
 import com.orderdomain.model.Trade;
+import com.orderdomain.service.AccountService;
 import com.orderdomain.service.OrderBook;
 import com.orderdomain.service.OrderService;
 import com.orderdomain.service.PlacedOrder;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 public class Executor {
 
+    private final AccountService accountService;
     private final OrderService orderService;
     private long selectedAccountId;
 
-    public Executor(OrderService orderService) {
+    public Executor(AccountService accountService, OrderService orderService ) {
         this.selectedAccountId = -1;
+        this.accountService = accountService;
         this.orderService = orderService;
     }
 
     public void init() {
         System.out.println("=== ORDER DOMAIN CLI v1.0 ===");
-        for (Account account: orderService.getAccountMap().values()) {
+        for (Account account: accountService.getAllAccount()) {
             System.out.printf("com.orderdomain.model.Account created: ID %d | Holder: %s | Balance: $0.00%n",
                     account.getAccountId(), account.getHolderName());
         }
@@ -92,18 +96,18 @@ public class Executor {
     }
 
     private void printBalance() {
-        Account account = orderService.account(selectedAccountId);
+        Account account = accountService.getAccountById(selectedAccountId);
         if (account == null) {
             System.out.println("ERROR: No account selected. Use SWITCH_ACCOUNT <accountId>.");
             return;
         }
-        double total = orderService.getCashBalance(selectedAccountId) + orderService.getReservedBalance(selectedAccountId);
+        double total = account.getCashBalance() + account.getReservedBalance();
         System.out.printf(
                 "com.orderdomain.model.Account #%d [%s] | Available: $%.2f | Reserved: $%.2f | Total: $%.2f%n",
                 account.getAccountId(),
                 account.getHolderName(),
-                orderService.getCashBalance(selectedAccountId),
-                orderService.getReservedBalance(selectedAccountId),
+                account.getCashBalance(),
+                account.getReservedBalance(),
                 total
         );
     }
@@ -137,23 +141,23 @@ public class Executor {
     }
 
     private void switchAccount(long accountId) {
-        if (!orderService.switchAccount(accountId)) {
+        Account account = accountService.getAccountById(selectedAccountId);
+        if (account == null) {
             System.out.println("ERROR: Account id not exist.");
             return;
         }
 
         selectedAccountId = accountId;
-        Account account = orderService.account(selectedAccountId);
         System.out.printf("SUCCESS: Switched to com.orderdomain.model.Account #%d [%s]%n",
                 account.getAccountId(), account.getHolderName());
     }
 
     private void deposit(double amount) {
-        boolean success = orderService.deposit(selectedAccountId, amount);
+        boolean success = accountService.deposit(selectedAccountId, amount);
         if (success) {
-            Account account = orderService.account(selectedAccountId);
+            Account account = accountService.getAccountById(selectedAccountId);
             System.out.printf("SUCCESS: %s's account deposited $%.2f. New Available Balance: $%.2f%n",
-                    account.getHolderName(), amount, orderService.getCashBalance(selectedAccountId));
+                    account.getHolderName(), amount, account.getCashBalance());
         } else {
             System.out.println("ERROR: Deposit failed.");
         }
@@ -171,9 +175,10 @@ public class Executor {
             return;
         }
 
+        // TODO: fix the reserve balance
         System.out.printf("SUCCESS: com.orderdomain.model.Order #%d Created [%s %d %s @ $%.2f] | Reserved: $%.2f%n",
                 placedOrder.order().orderId(), placedOrder.order().side(), placedOrder.order().quantity(),
-                placedOrder.order().symbol(), placedOrder.order().price(), orderService.getReservedBalance(selectedAccountId));
+                placedOrder.order().symbol(), placedOrder.order().price(), 100);
 
         System.out.printf("SUCCESS: Order #%d enqueued on %s %s book @ $%.2f%n",
                 placedOrder.order().orderId(), placedOrder.order().symbol(),
@@ -202,7 +207,7 @@ public class Executor {
     }
 
     private void accountStatus() {
-        Account account = orderService.account(selectedAccountId);
+        Account account = accountService.getAccountById(selectedAccountId);
         if (account == null) {
             System.out.println("ERROR: No account selected. Use SWITCH_ACCOUNT <accountId>.");
             return;
@@ -210,7 +215,9 @@ public class Executor {
 
         printBalance();
 
-        Map<Long, Order> orders = orderService.getOrders(account.getAccountId());
+        // TODO: fix the account order
+//        Map<Long, Order> orders = orderService.getOrders(account.getAccountId());
+        Map<Long, Order> orders = new HashMap<>();
 
         if (orders.isEmpty()) {
             System.out.println("No order on this account.");
