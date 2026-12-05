@@ -7,12 +7,14 @@ import com.orderdomain.model.Account;
 import com.orderdomain.model.Order;
 import com.orderdomain.model.Trade;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+@Service
 public class OrderService {
 
     private final ApplicationEventPublisher eventPublisher;

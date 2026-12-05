@@ -21,6 +21,13 @@ public class Account {
         this.holderName = holderName;
     }
 
+    public Account(long accountId, String holderName, double cashBalance, double reservedBalance) {
+        this.accountId = accountId;
+        this.holderName = holderName;
+        this.cashBalance = cashBalance;
+        this.reservedBalance = reservedBalance;
+    }
+
     public long getAccountId() {
         return accountId;
     }
