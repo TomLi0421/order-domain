@@ -39,9 +39,22 @@ public class AccountDaoImpl implements AccountDao {
     }
 
     @Override
-    public void create(Account account) {
+    public Optional<Account> create(Account account) {
         String sql = "INSERT INTO accounts (holder_name, cash_balance, reserved_balance) VALUES (?, ?, ?)";
-        jdbcTemplate.update(sql, account.getHolderName(), account.getCashBalance(), account.getReservedBalance());
+
+        try {
+            Account createdAccount = jdbcTemplate.queryForObject(
+                    sql,
+                    accountRowMapper,
+                    account.getHolderName(),
+                    account.getCashBalance(),
+                    account.getReservedBalance());
+
+            return Optional.ofNullable(createdAccount);
+        } catch (EmptyResultDataAccessException e) {
+            return Optional.empty();
+        }
+
     }
 
     @Override

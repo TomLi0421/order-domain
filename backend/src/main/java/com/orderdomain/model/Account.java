@@ -7,17 +7,14 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 
 public class Account {
-    private final long accountId;
+    private long accountId;
     private final String holderName;
     private double cashBalance;
     private double reservedBalance;
     // Order Id -> Order
     private final Map<Long, Order> orders = new HashMap<>();
 
-    private static final AtomicLong NEXT_ACCOUNT_ID = new AtomicLong(1000);
-
     public Account(String holderName) {
-        this.accountId = NEXT_ACCOUNT_ID.incrementAndGet();
         this.holderName = holderName;
     }
 

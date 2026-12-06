@@ -1,8 +1,20 @@
+CREATE TYPE order_side AS ENUM ('BUY', 'SELL');
+CREATE TYPE order_status AS ENUM ('PENDING', 'FILLED', 'CANCELLED');
+
 CREATE TABLE accounts (
 	account_id BIGINT GENERATED ALWAYS AS IDENTITY (START WITH 1000 INCREMENT BY 1) PRIMARY KEY,
-	holder_name TEXT not null,
+	holder_name TEXT NOT NULL,
 	cash_balance NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
 	reserved_balance NUMERIC(12, 2) NOT NULL DEFAULT 0.00
 );
 
-INSERT INTO accounts (holder_name, cash_balance, reserved_balance) VALUES ('tom', 10000, 0);
+CREATE TABLE orders (
+    order_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    account_id BIGINT NOT NULL REFERENCES accounts(account_id),
+    symbol TEXT NOT NULL,
+    side order_side NOT NULL,
+    quantity INTEGER NOT NULL,
+    price NUMERIC(12, 2) NOT NULL,
+    status order_status NOT NULL,
+    created_at BIGINT NOT NULL
+);

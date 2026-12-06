@@ -10,6 +10,6 @@ public interface AccountDao {
 
     List<Account> getAllAccounts();
     Optional<Account> get(long id);
-    void create(Account account);
+    Optional<Account> create(Account account);
     boolean updateBalance(Account account);
 }

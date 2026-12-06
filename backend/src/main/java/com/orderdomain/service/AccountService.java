@@ -5,13 +5,17 @@ import com.orderdomain.model.Account;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class AccountService {
-    private final AccountDao accountDao;
 
-    public AccountService(AccountDao accountDao) {
+    private final AccountDao accountDao;
+    private final Map<Long, Account> accountMap;
+
+    public AccountService(AccountDao accountDao, Map<Long, Account> accountMap) {
         this.accountDao = accountDao;
+        this.accountMap = accountMap;
     }
 
     public List<Account> getAllAccount() {
@@ -19,18 +23,19 @@ public class AccountService {
     }
 
     public Account getAccountById(long accountId) {
-        return accountDao.get(accountId).orElse(null);
+        return accountMap.computeIfAbsent(accountId, id -> accountDao.get(id).orElse(null));
     }
 
     public Account createAccount(String holderName) {
-        Account account = new Account(holderName);
-        accountDao.create(account);
-        return account;
-    };
+        Account createdAccount = accountDao.create(new Account(holderName)).orElse(null);
+        if (createdAccount == null) return null;
+
+        return accountMap.put(createdAccount.getAccountId(), createdAccount);
+    }
 
     public Boolean deposit(long accountId, double amount) {
-        Account account = accountDao.get(accountId).orElse(null);
-        if (account == null || !account.deposit(amount)) return false;
+        Account account = accountMap.get(accountId);
+        if (!account.deposit(amount)) return false;
         return accountDao.updateBalance(account);
     }
 }
