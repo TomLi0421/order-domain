@@ -1,5 +1,6 @@
 package com.orderdomain.service;
 
+import com.orderdomain.dao.OrderDao;
 import com.orderdomain.enums.OrderSide;
 import com.orderdomain.event.OrderAcceptedEvent;
 import com.orderdomain.event.OrderCancelledEvent;
@@ -19,14 +20,16 @@ public class OrderService {
 
     private final ApplicationEventPublisher eventPublisher;
     private final AccountService accountService;
+    private final OrderDao orderDao;
     private final Map<String, OrderBook> orderBookMap; // Symbol -> OrderBook
     private final MatchingEngine matchingEngine;
     private final Map<String, Object> symbolLockMap = new ConcurrentHashMap<>();
     private final Map<Long, Object> accountLockMap = new ConcurrentHashMap<>();
 
-    public OrderService(AccountService accountService, MatchingEngine matchingEngine,
+    public OrderService(AccountService accountService, OrderDao orderDao, MatchingEngine matchingEngine,
                         ApplicationEventPublisher eventPublisher) {
         this.accountService = accountService;
+        this.orderDao = orderDao;
         this.orderBookMap = new ConcurrentHashMap<>();
         this.matchingEngine = matchingEngine;
         this.eventPublisher = eventPublisher;
@@ -43,7 +46,11 @@ public class OrderService {
 
             Order order;
             synchronized(accountLock) {
-                order = account.createOrder(symbol, side, qty, price);
+                if (side == OrderSide.BUY && qty * price > account.getCashBalance())
+                    return new PlacedOrder(List.of(), null);
+
+//                order = account.createOrder(symbol, side, qty, price);
+                order = orderDao.createOrder(accountId, symbol, side, qty, price).orElse(null);
                 if (order == null) return new PlacedOrder(List.of(), null);
 
                 // Register order link with the account

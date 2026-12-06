@@ -8,7 +8,6 @@ import com.orderdomain.enums.FixMsgType;
 import com.orderdomain.enums.OrderSide;
 import com.orderdomain.fix.FixBuilder;
 import com.orderdomain.fix.FixParser;
-import com.orderdomain.model.Account;
 import com.orderdomain.model.Order;
 import com.orderdomain.service.AccountService;
 import com.orderdomain.service.OrderService;
@@ -43,10 +42,6 @@ public class OrdersController {
 
     @PostMapping("")
     public ResponseEntity<CreateOrderResponse> createOrder(@RequestBody CreateOrderRequest request) {
-        if (accountService.getAccountById(request.accountId()) == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
-        }
-
         PlacedOrder placedOrder = orderService.createOrder(request.accountId(), request.symbol(), request.side(),
                 request.quantity(), request.price());
 

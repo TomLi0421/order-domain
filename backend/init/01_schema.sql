@@ -11,7 +11,7 @@ CREATE TABLE accounts (
 CREATE TABLE orders (
     order_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     account_id BIGINT NOT NULL REFERENCES accounts(account_id),
-    symbol TEXT NOT NULL,
+    symbol VARCHAR(10) NOT NULL,
     side order_side NOT NULL,
     quantity INTEGER NOT NULL,
     price NUMERIC(12, 2) NOT NULL,
