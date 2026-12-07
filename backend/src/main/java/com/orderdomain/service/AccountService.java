@@ -30,7 +30,8 @@ public class AccountService {
         Account createdAccount = accountDao.create(new Account(holderName)).orElse(null);
         if (createdAccount == null) return null;
 
-        return accountMap.put(createdAccount.getAccountId(), createdAccount);
+        accountMap.put(createdAccount.getAccountId(), createdAccount);
+        return createdAccount;
     }
 
     public Boolean deposit(long accountId, double amount) {

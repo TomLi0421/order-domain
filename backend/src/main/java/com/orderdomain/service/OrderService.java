@@ -2,6 +2,7 @@ package com.orderdomain.service;
 
 import com.orderdomain.dao.OrderDao;
 import com.orderdomain.enums.OrderSide;
+import com.orderdomain.enums.OrderStatus;
 import com.orderdomain.event.OrderAcceptedEvent;
 import com.orderdomain.event.OrderCancelledEvent;
 import com.orderdomain.model.Account;
@@ -46,12 +47,15 @@ public class OrderService {
 
             Order order;
             synchronized(accountLock) {
-                if (side == OrderSide.BUY && qty * price > account.getCashBalance())
+                if (side.equals(OrderSide.BUY) && qty * price > account.getCashBalance())
                     return new PlacedOrder(List.of(), null);
 
-//                order = account.createOrder(symbol, side, qty, price);
-                order = orderDao.createOrder(accountId, symbol, side, qty, price).orElse(null);
+                order = orderDao.createOrder(accountId, symbol, side, qty, price, OrderStatus.PENDING,
+                        account.getCashBalance(), account.getReservedBalance()).orElse(null);
                 if (order == null) return new PlacedOrder(List.of(), null);
+
+                // Reserve the amount and add the order to the map
+                account.acceptOrder(order);
 
                 // Register order link with the account
                 orderBookMap.computeIfAbsent(symbol, OrderBook::new).enqueueOrder(order);
@@ -60,7 +64,7 @@ public class OrderService {
 
             eventPublisher.publishEvent(new OrderAcceptedEvent(order.orderId(), order.accountId(), order.symbol(),
                     order.side(), order.quantity(), order.price(),
-                    order.status(), order.timestamp()));
+                    order.status(), order.createdAt()));
 
             // Do the auto matching
             List<Trade> trades = match(order.symbol());
@@ -77,11 +81,17 @@ public class OrderService {
             if (account == null) return null;
 
             synchronized(accountLock) {
-                Order order = account.cancelOrder(orderId);
-                if (order == null) return order;
+                Order existingOrder = account.getOrders().get(orderId);
+                if (existingOrder == null || !existingOrder.status().equals(OrderStatus.PENDING)) return null;
+
+                Order order = orderDao.cancelOrder(accountId, orderId,
+                        account.getCashBalance(), account.getReservedBalance()).orElse(null);
+                if (order == null) return null;
 
                 OrderBook orderBook = orderBookMap.get(order.symbol());
                 if (orderBook == null) return order;
+
+                account.cancelOrder(order);
 
                 boolean removed = orderBook.dequeueOrder(order);
                 if (!removed) return order;

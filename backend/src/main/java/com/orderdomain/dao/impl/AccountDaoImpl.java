@@ -40,7 +40,7 @@ public class AccountDaoImpl implements AccountDao {
 
     @Override
     public Optional<Account> create(Account account) {
-        String sql = "INSERT INTO accounts (holder_name, cash_balance, reserved_balance) VALUES (?, ?, ?)";
+        String sql = "INSERT INTO accounts (holder_name, cash_balance, reserved_balance) VALUES (?, ?, ?) RETURNING *";
 
         try {
             Account createdAccount = jdbcTemplate.queryForObject(

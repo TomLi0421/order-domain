@@ -52,14 +52,12 @@ public class Account {
         return true;
     }
 
-    public boolean reserveFunds(double amount) {
-        if (amount < 0) return false;
-
-        if (amount > cashBalance) return false;
+    public void reserveFunds(double amount) {
+        if (amount < 0) return;
+        if (amount > cashBalance) return;
 
         cashBalance -= amount;
         reservedBalance += amount;
-        return true;
     }
 
     public void releaseFunds(double amount) {
@@ -81,24 +79,15 @@ public class Account {
         reservedBalance -= amount;
     }
 
-    public Order createOrder(String symbol, OrderSide side, int qty, double price) {
-        if (qty <= 0 || price <= 0) return null;
-
-        if (!side.equals(OrderSide.BUY) && !side.equals(OrderSide.SELL)) return null;
-
-        if (side.equals(OrderSide.BUY)) {
-            double totalCost = qty * price;
-            if (!reserveFunds(totalCost)) return null;
-        }
-
-        Order order = new Order(accountId, symbol, side, qty, price, System.currentTimeMillis());
+    public void acceptOrder(Order order) {
+        reserveFunds(order.price() * order.quantity());
         orders.put(order.orderId(), order);
-        return order;
     }
 
     public void fillOrder(Order order, double settleAmount) {
-        orders.put(order.orderId(), new Order(order.orderId(), accountId, order.symbol(), order.side(),
-                order.quantity(), order.price(), OrderStatus.FILLED, System.currentTimeMillis()));
+        // TODO: fix the store filled order
+//        orders.put(order.orderId(), new Order(order.orderId(), accountId, order.symbol(), order.side(),
+//                order.quantity(), order.price(), OrderStatus.FILLED, System.currentTimeMillis()));
 
         if (order.side().equals(OrderSide.BUY)) {
             deductReserved(settleAmount);
@@ -114,18 +103,12 @@ public class Account {
         }
     }
 
-    public Order cancelOrder(long orderId) {
-        Order order = orders.get(orderId);
-        if (order == null || !order.status().equals(OrderStatus.PENDING)) return null;
-
-        orders.put(orderId, new Order(orderId, accountId, order.symbol(), order.side(),
-                order.quantity(), order.price(), OrderStatus.CANCELLED, System.currentTimeMillis()));
+    public void cancelOrder(Order order) {
+        orders.put(order.orderId(), order);
 
         if (order.side().equals(OrderSide.BUY)) {
             releaseFunds(order.quantity() * order.price());
         }
-
-        return orders.get(orderId);
     }
 
     public Order findOrder(long orderId) {

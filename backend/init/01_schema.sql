@@ -9,12 +9,13 @@ CREATE TABLE accounts (
 );
 
 CREATE TABLE orders (
-    order_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    event_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    order_id BIGINT GENERATED ALWAYS AS IDENTITY NOT NULL,
     account_id BIGINT NOT NULL REFERENCES accounts(account_id),
     symbol VARCHAR(10) NOT NULL,
     side order_side NOT NULL,
     quantity INTEGER NOT NULL,
     price NUMERIC(12, 2) NOT NULL,
     status order_status NOT NULL,
-    created_at BIGINT NOT NULL
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

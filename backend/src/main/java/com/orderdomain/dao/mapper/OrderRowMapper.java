@@ -1,11 +1,16 @@
 package com.orderdomain.dao.mapper;
 
+import com.orderdomain.enums.OrderSide;
+import com.orderdomain.enums.OrderStatus;
 import com.orderdomain.model.Order;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Component;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.OffsetDateTime;
 
+@Component
 public class OrderRowMapper implements RowMapper<Order> {
 
     @Override
@@ -14,11 +19,11 @@ public class OrderRowMapper implements RowMapper<Order> {
                 rs.getLong("order_id"),
                 rs.getLong("account_id"),
                 rs.getString("symbol"),
-                rs.getString("side"),
+                OrderSide.valueOf(rs.getString("side")),
                 rs.getInt("quantity"),
                 rs.getDouble("price"),
-                rs.getString("status"),
-                rs.getLong("created_at")
+                OrderStatus.valueOf(rs.getString("status")),
+                rs.getObject("created_at", OffsetDateTime.class)
         );
     }
 }
