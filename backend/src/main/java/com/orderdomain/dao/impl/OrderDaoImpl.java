@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
+// TODO: Remove the calculate logic and should 'BUY' order need to release reserved balance
 @Repository
 public class OrderDaoImpl implements OrderDao {
 
