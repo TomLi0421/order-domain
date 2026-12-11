@@ -8,7 +8,6 @@ import com.orderdomain.dao.impl.OrderDaoImpl;
 import com.orderdomain.dao.mapper.AccountRowMapper;
 import com.orderdomain.dao.mapper.OrderRowMapper;
 import com.orderdomain.model.Account;
-import com.orderdomain.model.Order;
 import com.orderdomain.service.AccountService;
 import com.orderdomain.service.MatchingEngine;
 import com.orderdomain.service.OrderService;
@@ -41,8 +40,7 @@ public class Main {
             AccountDao accountDao = new AccountDaoImpl(jdbcTemplate, new AccountRowMapper(), new OrderRowMapper());
             OrderDao orderDao = new OrderDaoImpl(jdbcTemplate, new OrderRowMapper());
 
-            Map<Long, Account> accountMap = new HashMap<>();
-            AccountService accountService = new AccountService(accountDao, accountMap);
+            AccountService accountService = new AccountService(accountDao);
             ApplicationEventPublisher events = event -> {};
             MatchingEngine matchingEngine = new MatchingEngine(events);
             OrderService orderService = new OrderService(accountService, orderDao, matchingEngine, events);

@@ -4,6 +4,7 @@ import com.orderdomain.dao.AccountDao;
 import com.orderdomain.model.Account;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -11,11 +12,10 @@ import java.util.Map;
 public class AccountService {
 
     private final AccountDao accountDao;
-    private final Map<Long, Account> accountMap;
+    private final Map<Long, Account> accountMap = new HashMap<>();
 
-    public AccountService(AccountDao accountDao, Map<Long, Account> accountMap) {
+    public AccountService(AccountDao accountDao) {
         this.accountDao = accountDao;
-        this.accountMap = accountMap;
     }
 
     public List<Account> getAllAccount() {
