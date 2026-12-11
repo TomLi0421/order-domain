@@ -50,8 +50,10 @@ public class OrderService {
                 if (side.equals(OrderSide.BUY) && qty * price > account.getCashBalance())
                     return new PlacedOrder(List.of(), null);
 
+                double totalAmount = qty * price;
                 order = orderDao.createOrder(accountId, symbol, side, qty, price, OrderStatus.PENDING,
-                        account.getCashBalance(), account.getReservedBalance()).orElse(null);
+                        account.getCashBalance() - totalAmount, account.getReservedBalance() + totalAmount)
+                        .orElse(null);
                 if (order == null) return new PlacedOrder(List.of(), null);
 
                 // Reserve the amount and add the order to the map

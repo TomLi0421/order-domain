@@ -114,4 +114,14 @@ public class Account {
     public Order findOrder(long orderId) {
         return orders.get(orderId);
     }
+
+    public static Account restore(long accountId, String holderName,
+                                  double cashBalance, double reservedBalance,
+                                  Collection<Order> ordersFromDb) {
+        Account account = new Account(accountId, holderName, cashBalance, reservedBalance);
+        for (Order order : ordersFromDb) {
+            account.orders.put(order.orderId(), order);
+        }
+        return account;
+    }
 }

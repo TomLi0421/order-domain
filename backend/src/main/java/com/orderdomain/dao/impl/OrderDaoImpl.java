@@ -12,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
-// TODO: Remove the calculate logic and should 'BUY' order need to release reserved balance
 @Repository
 public class OrderDaoImpl implements OrderDao {
 
@@ -29,20 +28,16 @@ public class OrderDaoImpl implements OrderDao {
     public Optional<Order> createOrder(long accountId, String symbol, OrderSide side,
                                        int quantity, double price, OrderStatus status,
                                        double cashBalance, double reservedBalance) {
-        String placeOrderSql = """
-    INSERT INTO orders (account_id, symbol, side, quantity, price, status)
-    VALUES (?, ?, ?::order_side, ?, ?, ?::order_status)
-    RETURNING *
-    """;
+        String placeOrderSql = "INSERT INTO orders (account_id, symbol, side, quantity, price, status) " +
+                "VALUES (?, ?, ?::order_side, ?, ?, ?::order_status) RETURNING *";
 
         String updateBalance = "UPDATE accounts " +
                 "SET cash_balance = (?), reserved_balance = (?) " +
                 "WHERE account_id = (?)";
 
         try {
-            double totalAmount = quantity * price;
-            jdbcTemplate.update(updateBalance, cashBalance - totalAmount,
-                    reservedBalance + totalAmount, accountId);
+            jdbcTemplate.update(updateBalance, cashBalance,
+                    reservedBalance, accountId);
             Order order = jdbcTemplate.queryForObject(placeOrderSql, orderRowMapper,
                     accountId, symbol, side.name(), quantity, price, status.name());
 
@@ -56,11 +51,8 @@ public class OrderDaoImpl implements OrderDao {
     @Transactional
     public Optional<Order> cancelOrder(long accountId, long orderId, double cashBalance, double reservedBalance) {
         String selectOrderSql = "SELECT * FROM orders WHERE order_id = (?)";
-        String insertOrderSql = """
-    INSERT INTO orders (account_id, symbol, side, quantity, price, status)
-    VALUES (?, ?, ?::order_side, ?, ?, ?::order_status)
-    RETURNING *
-    """;
+        String insertOrderSql = "INSERT INTO orders (account_id, symbol, side, quantity, price, status) " +
+                "VALUES (?, ?, ?::order_side, ?, ?, ?::order_status) RETURNING *";
         String updateAccountSql = "UPDATE accounts " +
                 "SET cash_balance = (?), reserved_balance = (?) " +
                 "WHERE account_id = (?)";

@@ -38,7 +38,7 @@ public class Main {
             dataSource.setDriverClassName(props.getProperty("spring.datasource.driver-class-name"));
 
             JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
-            AccountDao accountDao = new AccountDaoImpl(jdbcTemplate, new AccountRowMapper());
+            AccountDao accountDao = new AccountDaoImpl(jdbcTemplate, new AccountRowMapper(), new OrderRowMapper());
             OrderDao orderDao = new OrderDaoImpl(jdbcTemplate, new OrderRowMapper());
 
             Map<Long, Account> accountMap = new HashMap<>();

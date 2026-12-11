@@ -2,7 +2,10 @@ package com.orderdomain.dao.impl;
 
 import com.orderdomain.dao.AccountDao;
 import com.orderdomain.dao.mapper.AccountRowMapper;
+import com.orderdomain.dao.mapper.OrderRowMapper;
+import com.orderdomain.enums.OrderStatus;
 import com.orderdomain.model.Account;
+import com.orderdomain.model.Order;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -15,10 +18,12 @@ public class AccountDaoImpl implements AccountDao {
 
     private final JdbcTemplate jdbcTemplate;
     private final AccountRowMapper accountRowMapper;
+    private final OrderRowMapper orderRowMapper;
 
-    public AccountDaoImpl(JdbcTemplate jdbcTemplate, AccountRowMapper accountRowMapper) {
+    public AccountDaoImpl(JdbcTemplate jdbcTemplate, AccountRowMapper accountRowMapper, OrderRowMapper orderRowMapper) {
         this.jdbcTemplate = jdbcTemplate;
         this.accountRowMapper = accountRowMapper;
+        this.orderRowMapper = orderRowMapper;
     }
 
     @Override
@@ -29,10 +34,21 @@ public class AccountDaoImpl implements AccountDao {
 
     @Override
     public Optional<Account> get(long id) {
-        String sql = "SELECT * FROM accounts WHERE account_id = ?";
+        String accountSql = "SELECT * FROM accounts WHERE account_id = ?";
+        String ordersSql = "SELECT DISTINCT ON (order_id) * FROM orders WHERE " +
+                "account_id = (?) " +
+                "ORDER BY order_id, created_at DESC";
+
         try {
-            Account account = jdbcTemplate.queryForObject(sql, accountRowMapper, id);
-            return Optional.ofNullable(account);
+            Account account = jdbcTemplate.queryForObject(accountSql, accountRowMapper, id);
+            List<Order> orders = jdbcTemplate.query(ordersSql, orderRowMapper, id);
+
+            return Optional.of(Account.restore(
+                    account.getAccountId(),
+                    account.getHolderName(),
+                    account.getCashBalance(),
+                    account.getReservedBalance(),
+                    orders));
         } catch (EmptyResultDataAccessException e) {
             return Optional.empty();
         }
