@@ -1,5 +1,6 @@
 package com.orderdomain.service;
 
+import com.orderdomain.dao.TradeDao;
 import com.orderdomain.event.TradeEvent;
 import com.orderdomain.model.Account;
 import com.orderdomain.model.Order;
@@ -16,10 +17,12 @@ public class MatchingEngine {
     private final ApplicationEventPublisher eventPublisher;
     private final List<Trade> trades = new CopyOnWriteArrayList<>();
     private final Map<UUID, Order> orderMap; // orderId -> order
+    private final TradeDao tradeDao;
 
-    public MatchingEngine(ApplicationEventPublisher eventPublisher) {
+    public MatchingEngine(ApplicationEventPublisher eventPublisher, TradeDao tradeDao) {
         this.orderMap = new ConcurrentHashMap<>();
         this.eventPublisher = eventPublisher;
+        this.tradeDao = tradeDao;
     }
 
     public Map<UUID, Order> getOrderMap() {
@@ -75,13 +78,15 @@ public class MatchingEngine {
             String symbol = bidOrder.symbol();
             int qty = bidOrder.quantity();
 
-            Trade trade = new Trade(symbol, bidOrder.orderId(), askOrder.orderId(), bidOrder.accountId(),
-                    askOrder.accountId(), qty, settlePrice, System.currentTimeMillis());
+            Trade trade = tradeDao.addTrade(symbol, bidOrder.orderId(), askOrder.orderId(), bidOrder.accountId(),
+                    askOrder.accountId(), qty, settlePrice).orElse(null);
+
+            if (trade == null) return null;
             trades.add(trade);
 
             eventPublisher.publishEvent(new TradeEvent(trade.tradeId(), trade.symbol(), trade.buyOrderId(),
                     trade.sellOrderId(), trade.buyerAccountId(), trade.sellerAccountId(),
-                    trade.quantity(), trade.price(), trade.timestamp()));
+                    trade.quantity(), trade.price(), trade.createdAt()));
             return trade;
         }
 

@@ -3,10 +3,13 @@ package com.orderdomain;
 import com.orderdomain.cli.Executor;
 import com.orderdomain.dao.AccountDao;
 import com.orderdomain.dao.OrderDao;
+import com.orderdomain.dao.TradeDao;
 import com.orderdomain.dao.impl.AccountDaoImpl;
 import com.orderdomain.dao.impl.OrderDaoImpl;
+import com.orderdomain.dao.impl.TradeDaoImpl;
 import com.orderdomain.dao.mapper.AccountRowMapper;
 import com.orderdomain.dao.mapper.OrderRowMapper;
+import com.orderdomain.dao.mapper.TradeRowMapper;
 import com.orderdomain.model.Account;
 import com.orderdomain.service.AccountService;
 import com.orderdomain.service.MatchingEngine;
@@ -39,10 +42,11 @@ public class Main {
             JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
             AccountDao accountDao = new AccountDaoImpl(jdbcTemplate, new AccountRowMapper(), new OrderRowMapper());
             OrderDao orderDao = new OrderDaoImpl(jdbcTemplate, new OrderRowMapper());
+            TradeDao tradeDao = new TradeDaoImpl(jdbcTemplate, new TradeRowMapper());
 
             AccountService accountService = new AccountService(accountDao);
             ApplicationEventPublisher events = event -> {};
-            MatchingEngine matchingEngine = new MatchingEngine(events);
+            MatchingEngine matchingEngine = new MatchingEngine(events, tradeDao);
             OrderService orderService = new OrderService(accountService, orderDao, matchingEngine, events);
             Executor executor = new Executor(accountService, orderService);
             executor.init();

@@ -10,7 +10,7 @@ import java.util.UUID;
 
 public record GetAccountResponse(String holderName, UUID accountId, double cashBalance,
                                  double reservedBalance, List<Order> orders) {
-    // TODO: fix the account order
+
     public static GetAccountResponse toResponse(Account account) {
         return new GetAccountResponse(account.getHolderName(), account.getAccountId(), account.getCashBalance(),
                 account.getReservedBalance(), new ArrayList<>(account.getOrders().values()));

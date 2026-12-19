@@ -28,7 +28,7 @@ public class AccountsController {
     public ResponseEntity<List<GetAccountResponse>> getAccounts() {
         return ResponseEntity.ok(accountService.getAllAccount()
                 .stream()
-                .map(account -> GetAccountResponse.toResponse(account))
+                .map(GetAccountResponse::toResponse)
                 .toList());
     }
 

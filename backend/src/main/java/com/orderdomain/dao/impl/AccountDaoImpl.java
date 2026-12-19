@@ -9,7 +9,10 @@ import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -28,8 +31,36 @@ public class AccountDaoImpl implements AccountDao {
 
     @Override
     public List<Account> getAllAccounts() {
-        String sql = "SELECT * FROM accounts";
-        return jdbcTemplate.query(sql, accountRowMapper);
+        String accountsSql = "SELECT * FROM accounts";
+        String ordersSql = "SELECT DISTINCT ON (o.order_id) " +
+                "o.order_id, o.account_id, o.symbol, o.side, " +
+                "e.quantity, e.price, e.status, e.created_at " +
+                "FROM orders o " +
+                "JOIN order_events e ON e.order_id = o.order_id " +
+                "ORDER BY o.order_id, e.created_at DESC";
+
+        List<Account> accounts = jdbcTemplate.query(accountsSql, accountRowMapper);
+        List<Order> orders = jdbcTemplate.query(ordersSql, orderRowMapper);
+
+        Map<UUID, List<Order>> ordersByAccountId = new HashMap<>();
+        for (Order order : orders) {
+            ordersByAccountId
+                    .computeIfAbsent(order.accountId(), k -> new ArrayList<>())
+                    .add(order);
+        }
+
+        List<Account> result = new ArrayList<>(accounts.size());
+        for (Account account : accounts) {
+            List<Order> accountOrders = ordersByAccountId.getOrDefault(account.getAccountId(), List.of());
+            result.add(Account.restore(
+                    account.getAccountId(),
+                    account.getHolderName(),
+                    account.getCashBalance(),
+                    account.getReservedBalance(),
+                    accountOrders));
+        }
+
+        return result;
     }
 
     @Override
