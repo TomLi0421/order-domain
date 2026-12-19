@@ -4,9 +4,7 @@ import com.orderdomain.dao.TradeDao;
 import com.orderdomain.dao.mapper.TradeRowMapper;
 import com.orderdomain.model.Trade;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 import java.util.UUID;

@@ -128,10 +128,9 @@ public class OrderService {
             List<Trade> produced = new ArrayList<>();
             Trade trade;
 
-            // TODO: fix the auto matching
-//            while ((trade = matchingEngine.match(orderBook, accountMap, accountLockMap)) != null) {
-//                produced.add(trade);
-//            }
+            while ((trade = matchingEngine.match(orderBook, accountLockMap)) != null) {
+                produced.add(trade);
+            }
 
             return produced;
         }
