@@ -7,12 +7,13 @@ import org.springframework.stereotype.Service;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @Service
 public class AccountService {
 
     private final AccountDao accountDao;
-    private final Map<Long, Account> accountMap = new HashMap<>();
+    private final Map<UUID, Account> accountMap = new HashMap<>();
 
     public AccountService(AccountDao accountDao) {
         this.accountDao = accountDao;
@@ -22,7 +23,7 @@ public class AccountService {
         return accountDao.getAllAccounts();
     }
 
-    public Account getAccountById(long accountId) {
+    public Account getAccountById(UUID accountId) {
         return accountMap.computeIfAbsent(accountId, id -> accountDao.get(id).orElse(null));
     }
 
@@ -34,7 +35,7 @@ public class AccountService {
         return createdAccount;
     }
 
-    public Boolean deposit(long accountId, double amount) {
+    public Boolean deposit(UUID accountId, double amount) {
         Account account = accountMap.get(accountId);
         if (!account.deposit(amount)) return false;
         return accountDao.updateBalance(account);

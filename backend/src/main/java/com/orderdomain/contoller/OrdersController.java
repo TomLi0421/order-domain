@@ -22,12 +22,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/orders")
 public class OrdersController {
 
-    private final Map<String, Long> clOrdIdToOrderId = new HashMap<>();
+    private final Map<String, UUID> clOrdIdToOrderId = new HashMap<>();
     private final AccountService accountService;
     private final OrderService orderService;
     private final FixParser fixParser;
@@ -55,7 +56,7 @@ public class OrdersController {
     }
 
     @DeleteMapping("/{symbol}/{orderId}")
-    public ResponseEntity<Order> cancelOrder(@PathVariable String symbol, @PathVariable long orderId, @RequestBody CancelOrderRequest request) {
+    public ResponseEntity<Order> cancelOrder(@PathVariable String symbol, @PathVariable UUID orderId, @RequestBody CancelOrderRequest request) {
         Order order = orderService.cancelOrder(request.accountId(), symbol, orderId);
 
         if (order == null) {
@@ -70,7 +71,7 @@ public class OrdersController {
         String response = "";
         try {
             Map<Integer, List<String>> tagValueMap = fixParser.parseFixMessage(request);
-            long accountId = Long.parseLong(fixParser.getFixMessageByTag(tagValueMap, FixTag.ACCOUNT));
+            UUID accountId = UUID.fromString(fixParser.getFixMessageByTag(tagValueMap, FixTag.ACCOUNT));
             if (accountService.getAccountById(accountId) == null) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
             }
@@ -101,7 +102,7 @@ public class OrdersController {
                 String origClOrdId = fixParser.getFixMessageByTag(tagValueMap, FixTag.ORIG_ClORD_ID);
                 if (!clOrdIdToOrderId.containsKey(origClOrdId)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown OrigClOrdID");
 
-                long orderId = clOrdIdToOrderId.get(origClOrdId);
+                UUID orderId = clOrdIdToOrderId.get(origClOrdId);
                 Order order = orderService.cancelOrder(accountId, symbol, orderId);
                 if (order == null) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to cancel order");

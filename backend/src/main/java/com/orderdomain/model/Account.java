@@ -4,28 +4,28 @@ import com.orderdomain.enums.OrderSide;
 import com.orderdomain.enums.OrderStatus;
 
 import java.util.*;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.UUID;
 
 public class Account {
-    private long accountId;
+    private UUID accountId;
     private final String holderName;
     private double cashBalance;
     private double reservedBalance;
     // Order Id -> Order
-    private final Map<Long, Order> orders = new HashMap<>();
+    private final Map<UUID, Order> orders = new HashMap<>();
 
     public Account(String holderName) {
         this.holderName = holderName;
     }
 
-    public Account(long accountId, String holderName, double cashBalance, double reservedBalance) {
+    public Account(UUID accountId, String holderName, double cashBalance, double reservedBalance) {
         this.accountId = accountId;
         this.holderName = holderName;
         this.cashBalance = cashBalance;
         this.reservedBalance = reservedBalance;
     }
 
-    public long getAccountId() {
+    public UUID getAccountId() {
         return accountId;
     }
 
@@ -41,7 +41,7 @@ public class Account {
         return reservedBalance;
     }
 
-    public Map<Long, Order> getOrders() {
+    public Map<UUID, Order> getOrders() {
         return Map.copyOf(orders);
     }
 
@@ -80,7 +80,9 @@ public class Account {
     }
 
     public void acceptOrder(Order order) {
-        reserveFunds(order.price() * order.quantity());
+        if (order.side().equals(OrderSide.BUY)) {
+            reserveFunds(order.price() * order.quantity());
+        }
         orders.put(order.orderId(), order);
     }
 
@@ -111,11 +113,11 @@ public class Account {
         }
     }
 
-    public Order findOrder(long orderId) {
+    public Order findOrder(UUID orderId) {
         return orders.get(orderId);
     }
 
-    public static Account restore(long accountId, String holderName,
+    public static Account restore(UUID accountId, String holderName,
                                   double cashBalance, double reservedBalance,
                                   Collection<Order> ordersFromDb) {
         Account account = new Account(accountId, holderName, cashBalance, reservedBalance);

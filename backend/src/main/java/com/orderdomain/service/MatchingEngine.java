@@ -15,18 +15,18 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class MatchingEngine {
     private final ApplicationEventPublisher eventPublisher;
     private final List<Trade> trades = new CopyOnWriteArrayList<>();
-    private final Map<Long, Order> orderMap; // orderId -> order
+    private final Map<UUID, Order> orderMap; // orderId -> order
 
     public MatchingEngine(ApplicationEventPublisher eventPublisher) {
         this.orderMap = new ConcurrentHashMap<>();
         this.eventPublisher = eventPublisher;
     }
 
-    public Map<Long, Order> getOrderMap() {
+    public Map<UUID, Order> getOrderMap() {
         return orderMap;
     }
 
-    public Trade match(OrderBook orderBook, Map<Long, Account> accountMap, Map<Long, Object> accountLockMap) {
+    public Trade match(OrderBook orderBook, Map<UUID, Account> accountMap, Map<UUID, Object> accountLockMap) {
         if (orderBook.getBids().isEmpty() || orderBook.getAsks().isEmpty()) return null;
 
         double bid = orderBook.getBids().firstKey();
@@ -35,8 +35,8 @@ public class MatchingEngine {
         // Return it if the bid price not across the ask
         if (bid < ask) return null;
 
-        Queue<Long> bidsQueue = orderBook.getBids().get(bid);
-        Queue<Long> askQueue = orderBook.getAsks().get(ask);
+        Queue<UUID> bidsQueue = orderBook.getBids().get(bid);
+        Queue<UUID> askQueue = orderBook.getAsks().get(ask);
 
         if (!orderMap.containsKey(bidsQueue.peek()) || !orderMap.containsKey(askQueue.peek())) return null;
 
@@ -49,16 +49,17 @@ public class MatchingEngine {
             Account buyerAccount = accountMap.get(bidOrder.accountId());
             Account sellerAccount = accountMap.get(askOrder.accountId());
 
-            // Using resting price to settle it
-            double settlePrice = (bidOrder.orderId() > askOrder.orderId() ? ask : bid);
+            // Using resting price to settle it (earlier createdAt rests)
+            double settlePrice = bidOrder.createdAt().isAfter(askOrder.createdAt()) ? ask : bid;
             double settleAmount = settlePrice * bidOrder.quantity();
 
             Object buyerAccountLock = accountLockMap.computeIfAbsent(buyerAccount.getAccountId(), k -> new Object());
             Object sellerAccountLock = accountLockMap.computeIfAbsent(sellerAccount.getAccountId(), k -> new Object());
 
             // Using the smaller accountId lock first, to make other method in this sequence to avoid deadlock
-            Object firstLock = buyerAccount.getAccountId() > sellerAccount.getAccountId() ? sellerAccountLock : buyerAccountLock;
-            Object secondLock = buyerAccount.getAccountId() > sellerAccount.getAccountId() ? buyerAccountLock : sellerAccountLock;
+            int accountIdCmp = buyerAccount.getAccountId().compareTo(sellerAccount.getAccountId());
+            Object firstLock = accountIdCmp > 0 ? sellerAccountLock : buyerAccountLock;
+            Object secondLock = accountIdCmp > 0 ? buyerAccountLock : sellerAccountLock;
 
             synchronized (firstLock) {
                 synchronized (secondLock) {

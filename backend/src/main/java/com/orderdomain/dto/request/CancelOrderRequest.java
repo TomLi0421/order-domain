@@ -1,3 +1,5 @@
 package com.orderdomain.dto.request;
 
-public record CancelOrderRequest(long accountId) {}
+import java.util.UUID;
+
+public record CancelOrderRequest(UUID accountId) {}

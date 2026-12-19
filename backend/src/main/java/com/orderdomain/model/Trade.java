@@ -1,14 +1,12 @@
 package com.orderdomain.model;
 
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.UUID;
 
-public record Trade(long tradeId, String symbol, long buyOrderId, long sellOrderId,
-                    long buyerAccountId, long sellerAccountId, int quantity,
+public record Trade(UUID tradeId, String symbol, UUID buyOrderId, UUID sellOrderId,
+                    UUID buyerAccountId, UUID sellerAccountId, int quantity,
                     double price, long timestamp) {
 
-    private static final AtomicLong NEXT_TRADE_ID = new AtomicLong(1);
-
-    public Trade(String symbol, long buyOrderId, long sellOrderId, long buyerAccountId, long sellerAccountId, int quantity, double price, long timestamp) {
-        this(NEXT_TRADE_ID.getAndIncrement(), symbol, buyOrderId, sellOrderId, buyerAccountId, sellerAccountId, quantity, price, timestamp);
+    public Trade(String symbol, UUID buyOrderId, UUID sellOrderId, UUID buyerAccountId, UUID sellerAccountId, int quantity, double price, long timestamp) {
+        this(UUID.randomUUID(), symbol, buyOrderId, sellOrderId, buyerAccountId, sellerAccountId, quantity, price, timestamp);
     }
 }

@@ -12,16 +12,15 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/accounts")
 public class AccountsController {
 
-    private final OrderService orderService;
     private final AccountService accountService;
 
-    public AccountsController(OrderService orderService, AccountService accountService) {
-        this.orderService = orderService;
+    public AccountsController(AccountService accountService) {
         this.accountService = accountService;
     }
 
@@ -29,19 +28,19 @@ public class AccountsController {
     public ResponseEntity<List<GetAccountResponse>> getAccounts() {
         return ResponseEntity.ok(accountService.getAllAccount()
                 .stream()
-                .map(account -> GetAccountResponse.toResponse(account, orderService))
+                .map(account -> GetAccountResponse.toResponse(account))
                 .toList());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<GetAccountResponse> getAccountById(@PathVariable long id) {
+    public ResponseEntity<GetAccountResponse> getAccountById(@PathVariable UUID id) {
         Account account = accountService.getAccountById(id);
 
         if (account == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
         }
 
-        return ResponseEntity.ok(GetAccountResponse.toResponse(account, orderService));
+        return ResponseEntity.ok(GetAccountResponse.toResponse(account));
     }
 
     @PostMapping("/create")
@@ -55,7 +54,7 @@ public class AccountsController {
     }
 
     @PostMapping("/{id}/deposits")
-    public ResponseEntity<Boolean> deposit(@PathVariable long id, @RequestBody DepositRequest request) {
+    public ResponseEntity<Boolean> deposit(@PathVariable UUID id, @RequestBody DepositRequest request) {
         if (accountService.getAccountById(id) == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown account");
         }

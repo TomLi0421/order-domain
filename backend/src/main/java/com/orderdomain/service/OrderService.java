@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
@@ -25,7 +26,7 @@ public class OrderService {
     private final Map<String, OrderBook> orderBookMap; // Symbol -> OrderBook
     private final MatchingEngine matchingEngine;
     private final Map<String, Object> symbolLockMap = new ConcurrentHashMap<>();
-    private final Map<Long, Object> accountLockMap = new ConcurrentHashMap<>();
+    private final Map<UUID, Object> accountLockMap = new ConcurrentHashMap<>();
 
     public OrderService(AccountService accountService, OrderDao orderDao, MatchingEngine matchingEngine,
                         ApplicationEventPublisher eventPublisher) {
@@ -36,7 +37,7 @@ public class OrderService {
         this.eventPublisher = eventPublisher;
     }
 
-    public PlacedOrder createOrder(long accountId, String symbol, OrderSide side, int qty, double price) {
+    public PlacedOrder createOrder(UUID accountId, String symbol, OrderSide side, int qty, double price) {
         // Avoid one symbol creating order blocking another symbol
         Object symbolLock = symbolLockMap.computeIfAbsent(symbol, k -> new Object());
         Object accountLock = accountLockMap.computeIfAbsent(accountId, k -> new Object());
@@ -47,12 +48,20 @@ public class OrderService {
 
             Order order;
             synchronized(accountLock) {
-                if (side.equals(OrderSide.BUY) && qty * price > account.getCashBalance())
-                    return new PlacedOrder(List.of(), null);
+                double newCashBalance = account.getCashBalance();
+                double newReservedBalance = account.getReservedBalance();
 
-                double totalAmount = qty * price;
+                if (side.equals(OrderSide.BUY)) {
+                    double totalAmount = qty * price;
+                    if (totalAmount > newCashBalance) {
+                        return new PlacedOrder(List.of(), null);
+                    }
+                    newCashBalance -= totalAmount;
+                    newReservedBalance += totalAmount;
+                }
+
                 order = orderDao.createOrder(accountId, symbol, side, qty, price, OrderStatus.PENDING,
-                        account.getCashBalance() - totalAmount, account.getReservedBalance() + totalAmount)
+                        newCashBalance, newReservedBalance)
                         .orElse(null);
                 if (order == null) return new PlacedOrder(List.of(), null);
 
@@ -74,7 +83,7 @@ public class OrderService {
         }
     }
 
-    public Order cancelOrder(long accountId, String symbol, long orderId) {
+    public Order cancelOrder(UUID accountId, String symbol, UUID orderId) {
         Object symbolLock = symbolLockMap.computeIfAbsent(symbol, k -> new Object());
         Object accountLock = accountLockMap.computeIfAbsent(accountId, k -> new Object());
 

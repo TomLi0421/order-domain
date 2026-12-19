@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
+import java.util.UUID;
 
 @Component
 public class OrderRowMapper implements RowMapper<Order> {
@@ -16,8 +17,8 @@ public class OrderRowMapper implements RowMapper<Order> {
     @Override
     public Order mapRow(ResultSet rs, int rowNum) throws SQLException {
         return new Order(
-                rs.getLong("order_id"),
-                rs.getLong("account_id"),
+                rs.getObject("order_id", UUID.class),
+                rs.getObject("account_id", UUID.class),
                 rs.getString("symbol"),
                 OrderSide.valueOf(rs.getString("side")),
                 rs.getInt("quantity"),

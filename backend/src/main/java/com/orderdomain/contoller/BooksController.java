@@ -32,10 +32,10 @@ public class BooksController {
             return ResponseEntity.ok(response);
         }
 
-        for (Map.Entry<Double, Queue<Long>> level: orderBook.getBids().entrySet()) {
-            HashMap<Long, Integer> ordersAtPrice = new HashMap<>();
-            HashMap<Double, HashMap<Long, Integer>> orderPriceAtOrderId = new HashMap<>();
-            for (Long orderId: level.getValue()) {
+        for (Map.Entry<Double, Queue<UUID>> level: orderBook.getBids().entrySet()) {
+            HashMap<UUID, Integer> ordersAtPrice = new HashMap<>();
+            HashMap<Double, HashMap<UUID, Integer>> orderPriceAtOrderId = new HashMap<>();
+            for (UUID orderId: level.getValue()) {
                 Order order = matchingEngine.getOrderMap().get(orderId);
                 ordersAtPrice.put(orderId, order.quantity());
             }
@@ -44,10 +44,10 @@ public class BooksController {
             response.bids().add(orderPriceAtOrderId);
         }
 
-        for (Map.Entry<Double, Queue<Long>> level: orderBook.getAsks().entrySet()) {
-            HashMap<Long, Integer> ordersAtPrice = new HashMap<>();
-            HashMap<Double, HashMap<Long, Integer>> orderPriceAtOrderId = new HashMap<>();
-            for (Long orderId: level.getValue()) {
+        for (Map.Entry<Double, Queue<UUID>> level: orderBook.getAsks().entrySet()) {
+            HashMap<UUID, Integer> ordersAtPrice = new HashMap<>();
+            HashMap<Double, HashMap<UUID, Integer>> orderPriceAtOrderId = new HashMap<>();
+            for (UUID orderId: level.getValue()) {
                 Order order = matchingEngine.getOrderMap().get(orderId);
                 ordersAtPrice.put(orderId, order.quantity());
             }

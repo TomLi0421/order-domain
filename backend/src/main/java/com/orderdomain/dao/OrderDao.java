@@ -5,11 +5,12 @@ import com.orderdomain.enums.OrderStatus;
 import com.orderdomain.model.Order;
 
 import java.util.Optional;
+import java.util.UUID;
 
 public interface OrderDao {
 
-    Optional<Order> createOrder(long accountId, String symbol, OrderSide side,
+    Optional<Order> createOrder(UUID accountId, String symbol, OrderSide side,
                                 int quantity, double price, OrderStatus status,
                                 double cashBalance, double reservedBalance);
-    Optional<Order> cancelOrder(long accountId, long orderId, double cashBalance, double reservedBalance);
+    Optional<Order> cancelOrder(UUID accountId, UUID orderId, double cashBalance, double reservedBalance);
 }

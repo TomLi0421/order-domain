@@ -3,7 +3,6 @@ package com.orderdomain.dao.impl;
 import com.orderdomain.dao.AccountDao;
 import com.orderdomain.dao.mapper.AccountRowMapper;
 import com.orderdomain.dao.mapper.OrderRowMapper;
-import com.orderdomain.enums.OrderStatus;
 import com.orderdomain.model.Account;
 import com.orderdomain.model.Order;
 import org.springframework.dao.EmptyResultDataAccessException;
@@ -12,6 +11,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Repository
 public class AccountDaoImpl implements AccountDao {
@@ -33,11 +33,15 @@ public class AccountDaoImpl implements AccountDao {
     }
 
     @Override
-    public Optional<Account> get(long id) {
+    public Optional<Account> get(UUID id) {
         String accountSql = "SELECT * FROM accounts WHERE account_id = ?";
-        String ordersSql = "SELECT DISTINCT ON (order_id) * FROM orders WHERE " +
-                "account_id = (?) " +
-                "ORDER BY order_id, created_at DESC";
+        String ordersSql = "SELECT DISTINCT ON (o.order_id) " +
+                "o.order_id, o.account_id, o.symbol, o.side, " +
+                "e.quantity, e.price, e.status, e.created_at " +
+                "FROM orders o " +
+                "JOIN order_events e ON e.order_id = o.order_id " +
+                "WHERE o.account_id = ? " +
+                "ORDER BY o.order_id, e.created_at DESC";
 
         try {
             Account account = jdbcTemplate.queryForObject(accountSql, accountRowMapper, id);
@@ -75,8 +79,12 @@ public class AccountDaoImpl implements AccountDao {
 
     @Override
     public boolean updateBalance(Account account) {
-        String sql = "UPDATE accounts SET cash_balance = (?) WHERE account_id = (?)";
-        int rowsAffected = jdbcTemplate.update(sql, account.getCashBalance(), account.getAccountId());
+        String sql = "UPDATE accounts SET cash_balance = ?, reserved_balance = ? WHERE account_id = ?";
+        int rowsAffected = jdbcTemplate.update(
+                sql,
+                account.getCashBalance(),
+                account.getReservedBalance(),
+                account.getAccountId());
         return rowsAffected > 0;
     }
 }
