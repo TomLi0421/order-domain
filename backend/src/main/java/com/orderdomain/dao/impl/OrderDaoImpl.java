@@ -100,11 +100,15 @@ public class OrderDaoImpl implements OrderDao {
 
             if (existingOrder.side().equals(OrderSide.BUY)) {
                 double totalAmount = existingOrder.quantity() * existingOrder.price();
-                jdbcTemplate.update(
+                int updatedRows = jdbcTemplate.update(
                         updateAccountSql,
                         cashBalance + totalAmount,
                         reservedBalance - totalAmount,
                         accountId);
+
+                if (updatedRows == 0) {
+                    throw new IllegalStateException("Failed to refund account: " + accountId);
+                }
             }
 
             return Optional.of(new Order(
@@ -119,5 +123,12 @@ public class OrderDaoImpl implements OrderDao {
         } catch (EmptyResultDataAccessException e) {
             return Optional.empty();
         }
+    }
+
+    // TODO
+    @Override
+    @Transactional
+    public Optional<Order> fillOrder(UUID orderId, OrderStatus status) {
+        return Optional.empty();
     }
 }

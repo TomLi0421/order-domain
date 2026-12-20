@@ -13,4 +13,5 @@ public interface OrderDao {
                                 int quantity, double price, OrderStatus status,
                                 double cashBalance, double reservedBalance);
     Optional<Order> cancelOrder(UUID accountId, UUID orderId, double cashBalance, double reservedBalance);
+    Optional<Order> fillOrder(UUID orderId, OrderStatus status);
 }
