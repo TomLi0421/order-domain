@@ -87,10 +87,6 @@ public class Account {
     }
 
     public void fillOrder(Order order, double settleAmount) {
-        // TODO: fix the store filled order
-//        orders.put(order.orderId(), new Order(order.orderId(), accountId, order.symbol(), order.side(),
-//                order.quantity(), order.price(), OrderStatus.FILLED, System.currentTimeMillis()));
-
         if (order.side().equals(OrderSide.BUY)) {
             deductReserved(settleAmount);
 

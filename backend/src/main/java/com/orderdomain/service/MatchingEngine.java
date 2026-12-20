@@ -59,6 +59,20 @@ public class MatchingEngine {
             double settlePrice = bidOrder.createdAt().isAfter(askOrder.createdAt()) ? ask : bid;
             double settleAmount = settlePrice * bidOrder.quantity();
 
+            String symbol = bidOrder.symbol();
+            int qty = bidOrder.quantity();
+
+            Trade trade = tradeDao.addTrade(symbol, bidOrder.orderId(), askOrder.orderId(), bidOrder.accountId(),
+                    askOrder.accountId(), qty, settlePrice).orElse(null);
+
+            if (trade == null) return null;
+
+            // Remove the order from the order book
+            orderBook.dequeueOrder(bidOrder);
+            orderBook.dequeueOrder(askOrder);
+
+            trades.add(trade);
+
             Object buyerAccountLock = accountLockMap.computeIfAbsent(buyerAccount.getAccountId(), k -> new Object());
             Object sellerAccountLock = accountLockMap.computeIfAbsent(sellerAccount.getAccountId(), k -> new Object());
 
@@ -73,19 +87,6 @@ public class MatchingEngine {
                     sellerAccount.fillOrder(askOrder, settleAmount);
                 }
             }
-
-            // Remove the order from the order book
-            orderBook.dequeueOrder(bidOrder);
-            orderBook.dequeueOrder(askOrder);
-
-            String symbol = bidOrder.symbol();
-            int qty = bidOrder.quantity();
-
-            Trade trade = tradeDao.addTrade(symbol, bidOrder.orderId(), askOrder.orderId(), bidOrder.accountId(),
-                    askOrder.accountId(), qty, settlePrice).orElse(null);
-
-            if (trade == null) return null;
-            trades.add(trade);
 
             eventPublisher.publishEvent(new TradeEvent(trade.tradeId(), trade.symbol(), trade.buyOrderId(),
                     trade.sellOrderId(), trade.buyerAccountId(), trade.sellerAccountId(),
