@@ -27,12 +27,8 @@ public class TradeDaoImpl implements TradeDao {
                 "(symbol, buy_order_id, sell_order_id, buyer_account_id, seller_account_id, quantity, price) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *";
 
-        try {
-            Trade trade = jdbcTemplate.queryForObject(tradeSql, tradeRowMapper,
-                    symbol, buyOrderId, sellOrderId, buyerOrderId, sellerOrderId, qty, price);
-            return Optional.ofNullable(trade);
-        } catch (Exception e) {
-            return Optional.empty();
-        }
+        Trade trade = jdbcTemplate.queryForObject(tradeSql, tradeRowMapper,
+                symbol, buyOrderId, sellOrderId, buyerOrderId, sellerOrderId, qty, price);
+        return Optional.ofNullable(trade);
     }
 }

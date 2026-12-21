@@ -15,6 +15,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
+@Transactional
 public class OrderDaoImpl implements OrderDao {
 
     private final JdbcTemplate jdbcTemplate;
@@ -26,7 +27,6 @@ public class OrderDaoImpl implements OrderDao {
     }
 
     @Override
-    @Transactional
     public Optional<Order> createOrder(UUID accountId, String symbol, OrderSide side,
                                        int quantity, double price, OrderStatus status,
                                        double cashBalance, double reservedBalance) {
@@ -67,7 +67,6 @@ public class OrderDaoImpl implements OrderDao {
     }
 
     @Override
-    @Transactional
     public Optional<Order> cancelOrder(UUID accountId, UUID orderId, double cashBalance, double reservedBalance) {
         String selectOrderSql = "SELECT o.order_id, o.account_id, o.symbol, o.side, " +
                 "e.quantity, e.price, e.status, e.created_at " +
@@ -125,10 +124,70 @@ public class OrderDaoImpl implements OrderDao {
         }
     }
 
-    // TODO
     @Override
-    @Transactional
-    public Optional<Order> fillOrder(UUID orderId, OrderStatus status) {
-        return Optional.empty();
+    public Optional<Order> fillOrder(UUID accountId, UUID orderId, double settleAmount, double cashBalance, double reservedBalance) {
+        String selectOrderSql = "SELECT orders.order_id, orders.account_id, orders.symbol, orders.side, " +
+                "order_events.quantity, order_events.price, order_events.status, order_events.created_at " +
+                "FROM orders " +
+                "JOIN order_events ON orders.order_id = order_events.order_id " +
+                "WHERE orders.order_id = ? " +
+                "ORDER BY order_events.created_at DESC " +
+                "LIMIT 1";
+        String updateAccountSql = "UPDATE accounts SET cash_balance = ?, reserved_balance = ? WHERE account_id = ?";
+        String insertEventSql = "INSERT INTO order_events (order_id, quantity, price, status) " +
+                "VALUES (?, ?, ?, ?::order_status) RETURNING created_at";
+
+        Order existingOrder;
+        try {
+            existingOrder = jdbcTemplate.queryForObject(selectOrderSql, orderRowMapper, orderId);
+        } catch (EmptyResultDataAccessException e) {
+            return Optional.empty();
+        }
+
+        if (existingOrder == null
+                || !existingOrder.accountId().equals(accountId)
+                || !existingOrder.status().equals(OrderStatus.PENDING)) {
+            return Optional.empty();
+        }
+
+        OffsetDateTime createdAt = jdbcTemplate.queryForObject(
+                insertEventSql,
+                OffsetDateTime.class,
+                orderId,
+                existingOrder.quantity(),
+                existingOrder.price(),
+                OrderStatus.FILLED.name());
+
+        int updatedRows;
+        if (existingOrder.side().equals(OrderSide.BUY)) {
+            double orderReserve = existingOrder.quantity() * existingOrder.price();
+            double releaseAmount = orderReserve > settleAmount ? orderReserve - settleAmount : 0.0;
+            updatedRows = jdbcTemplate.update(
+                    updateAccountSql,
+                    cashBalance + releaseAmount,
+                    reservedBalance - settleAmount - releaseAmount,
+                    existingOrder.accountId());
+        } else {
+            updatedRows = jdbcTemplate.update(
+                    updateAccountSql,
+                    cashBalance + settleAmount,
+                    reservedBalance,
+                    existingOrder.accountId());
+        }
+
+        if (updatedRows == 0) {
+            throw new IllegalStateException("Failed to update account balance: " + accountId);
+        }
+
+        return Optional.of(new Order(
+                existingOrder.orderId(),
+                existingOrder.accountId(),
+                existingOrder.symbol(),
+                existingOrder.side(),
+                existingOrder.quantity(),
+                existingOrder.price(),
+                OrderStatus.FILLED,
+                createdAt
+        ));
     }
 }

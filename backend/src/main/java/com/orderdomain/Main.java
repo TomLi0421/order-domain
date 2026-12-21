@@ -46,7 +46,7 @@ public class Main {
 
             AccountService accountService = new AccountService(accountDao);
             ApplicationEventPublisher events = event -> {};
-            MatchingEngine matchingEngine = new MatchingEngine(events, accountService, tradeDao);
+            MatchingEngine matchingEngine = new MatchingEngine(events, accountService, tradeDao, orderDao);
             OrderService orderService = new OrderService(accountService, orderDao, matchingEngine, events);
             Executor executor = new Executor(accountService, orderService);
             executor.init();

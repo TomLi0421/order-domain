@@ -1,5 +1,6 @@
 package com.orderdomain.service;
 
+import com.orderdomain.dao.OrderDao;
 import com.orderdomain.dao.TradeDao;
 import com.orderdomain.event.TradeEvent;
 import com.orderdomain.model.Account;
@@ -20,12 +21,15 @@ public class MatchingEngine {
     private final Map<UUID, Order> orderMap; // orderId -> order
     private final AccountService accountService;
     private final TradeDao tradeDao;
+    private final OrderDao orderDao;
 
-    public MatchingEngine(ApplicationEventPublisher eventPublisher, AccountService accountService, TradeDao tradeDao) {
+    public MatchingEngine(ApplicationEventPublisher eventPublisher, AccountService accountService,
+                          TradeDao tradeDao, OrderDao orderDao) {
         this.orderMap = new ConcurrentHashMap<>();
         this.eventPublisher = eventPublisher;
         this.accountService = accountService;
         this.tradeDao = tradeDao;
+        this.orderDao = orderDao;
     }
 
     public Map<UUID, Order> getOrderMap() {
@@ -83,7 +87,12 @@ public class MatchingEngine {
 
             synchronized (firstLock) {
                 synchronized (secondLock) {
+                    orderDao.fillOrder(buyerAccount.getAccountId(), bidOrder.orderId(), settleAmount,
+                            buyerAccount.getCashBalance(), buyerAccount.getReservedBalance());
                     buyerAccount.fillOrder(bidOrder, settleAmount);
+
+                    orderDao.fillOrder(sellerAccount.getAccountId(), askOrder.orderId(), settleAmount,
+                            sellerAccount.getCashBalance(), sellerAccount.getReservedBalance());
                     sellerAccount.fillOrder(askOrder, settleAmount);
                 }
             }

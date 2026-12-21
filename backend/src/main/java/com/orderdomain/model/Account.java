@@ -99,6 +99,11 @@ public class Account {
         } else {
             cashBalance += settleAmount;
         }
+        Order filledOrder = order.status() == OrderStatus.FILLED
+                ? order
+                : new Order(order.orderId(), order.accountId(), order.symbol(), order.side(),
+                        order.quantity(), order.price(), OrderStatus.FILLED, order.createdAt());
+        orders.put(filledOrder.orderId(), filledOrder);
     }
 
     public void cancelOrder(Order order) {
