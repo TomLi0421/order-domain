@@ -4,27 +4,31 @@ import com.orderdomain.enums.OrderSide;
 import com.orderdomain.model.Account;
 import com.orderdomain.model.Order;
 import com.orderdomain.model.Trade;
-import com.orderdomain.service.OrderBook;
-import com.orderdomain.service.OrderService;
-import com.orderdomain.service.PlacedOrder;
+import com.orderdomain.service.*;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 public class Executor {
 
+    private final AccountService accountService;
     private final OrderService orderService;
-    private long selectedAccountId;
+    private final TradeService tradeService;
+    private UUID selectedAccountId;
 
-    public Executor(OrderService orderService) {
-        this.selectedAccountId = -1;
+    public Executor(AccountService accountService, OrderService orderService, TradeService tradeService) {
+        this.selectedAccountId = null;
+        this.accountService = accountService;
         this.orderService = orderService;
+        this.tradeService = tradeService;
     }
 
     public void init() {
         System.out.println("=== ORDER DOMAIN CLI v1.0 ===");
-        for (Account account: orderService.getAccountMap().values()) {
-            System.out.printf("com.orderdomain.model.Account created: ID %d | Holder: %s | Balance: $0.00%n",
+        for (Account account: accountService.getAllAccount()) {
+            System.out.printf("com.orderdomain.model.Account created: ID %s | Holder: %s | Balance: $0.00%n",
                     account.getAccountId(), account.getHolderName());
         }
         System.out.println("Type 'HELP' for available commands.");
@@ -41,7 +45,7 @@ public class Executor {
         try {
             switch (action) {
                 case "SWITCH_ACCOUNT" -> {
-                    long accountId = Long.parseLong(commandsList[1]);
+                    UUID accountId = UUID.fromString(commandsList[1]);
                     switchAccount(accountId);
                 }
                 case "DEPOSIT" -> {
@@ -59,7 +63,7 @@ public class Executor {
                 }
                 case "CANCEL_ORDER" -> {
                     String symbol = commandsList[1];
-                    long orderId = Long.parseLong(commandsList[2]);
+                    UUID orderId = UUID.fromString(commandsList[2]);
                     cancelOrder(symbol, orderId);
                 }
                 case "MATCH_ORDERS" -> {
@@ -72,7 +76,7 @@ public class Executor {
                     showOrderbook(symbol);
                 }
                 case "TRADES" -> {
-                    List<Trade> trades = orderService.getAllTrades();
+                    List<Trade> trades = tradeService.getTrades();
                     printAllTrades(trades);
                 }
                 case "HELP" -> showCommandMenu();
@@ -82,8 +86,8 @@ public class Executor {
                 }
                 default -> System.out.println("ERROR: Unknown command. Type 'HELP' for available commands.");
             }
-        } catch (NumberFormatException e) {
-            System.out.println("ERROR: Quantity and Price must be valid numbers.");
+        } catch (IllegalArgumentException e) {
+            System.out.println("ERROR: ID, Quantity, and Price must be valid values.");
         } catch (ArrayIndexOutOfBoundsException e) {
             printUsage(action);
         }
@@ -92,18 +96,18 @@ public class Executor {
     }
 
     private void printBalance() {
-        Account account = orderService.account(selectedAccountId);
+        Account account = accountService.getAccountById(selectedAccountId);
         if (account == null) {
             System.out.println("ERROR: No account selected. Use SWITCH_ACCOUNT <accountId>.");
             return;
         }
-        double total = orderService.getCashBalance(selectedAccountId) + orderService.getReservedBalance(selectedAccountId);
+        double total = account.getCashBalance() + account.getReservedBalance();
         System.out.printf(
-                "com.orderdomain.model.Account #%d [%s] | Available: $%.2f | Reserved: $%.2f | Total: $%.2f%n",
+                "com.orderdomain.model.Account #%s [%s] | Available: $%.2f | Reserved: $%.2f | Total: $%.2f%n",
                 account.getAccountId(),
                 account.getHolderName(),
-                orderService.getCashBalance(selectedAccountId),
-                orderService.getReservedBalance(selectedAccountId),
+                account.getCashBalance(),
+                account.getReservedBalance(),
                 total
         );
     }
@@ -136,24 +140,24 @@ public class Executor {
                 EXIT""");
     }
 
-    private void switchAccount(long accountId) {
-        if (!orderService.switchAccount(accountId)) {
+    private void switchAccount(UUID accountId) {
+        Account account = accountService.getAccountById(selectedAccountId);
+        if (account == null) {
             System.out.println("ERROR: Account id not exist.");
             return;
         }
 
         selectedAccountId = accountId;
-        Account account = orderService.account(selectedAccountId);
-        System.out.printf("SUCCESS: Switched to com.orderdomain.model.Account #%d [%s]%n",
+        System.out.printf("SUCCESS: Switched to com.orderdomain.model.Account #%s [%s]%n",
                 account.getAccountId(), account.getHolderName());
     }
 
     private void deposit(double amount) {
-        boolean success = orderService.deposit(selectedAccountId, amount);
+        boolean success = accountService.deposit(selectedAccountId, amount);
         if (success) {
-            Account account = orderService.account(selectedAccountId);
+            Account account = accountService.getAccountById(selectedAccountId);
             System.out.printf("SUCCESS: %s's account deposited $%.2f. New Available Balance: $%.2f%n",
-                    account.getHolderName(), amount, orderService.getCashBalance(selectedAccountId));
+                    account.getHolderName(), amount, account.getCashBalance());
         } else {
             System.out.println("ERROR: Deposit failed.");
         }
@@ -171,24 +175,24 @@ public class Executor {
             return;
         }
 
-        System.out.printf("SUCCESS: com.orderdomain.model.Order #%d Created [%s %d %s @ $%.2f] | Reserved: $%.2f%n",
+        System.out.printf("SUCCESS: com.orderdomain.model.Order #%s Created [%s %d %s @ $%.2f] | Reserved: $%.2f%n",
                 placedOrder.order().orderId(), placedOrder.order().side(), placedOrder.order().quantity(),
-                placedOrder.order().symbol(), placedOrder.order().price(), orderService.getReservedBalance(selectedAccountId));
+                placedOrder.order().symbol(), placedOrder.order().price(), accountService.getAccountById(placedOrder.order().accountId()).getReservedBalance());
 
-        System.out.printf("SUCCESS: Order #%d enqueued on %s %s book @ $%.2f%n",
+        System.out.printf("SUCCESS: Order #%s enqueued on %s %s book @ $%.2f%n",
                 placedOrder.order().orderId(), placedOrder.order().symbol(),
                 placedOrder.order().side(), placedOrder.order().price());
 
         for (Trade trade: placedOrder.trades()) {
             System.out.printf(
-                    "SUCCESS: Trade #%d %s %d @ $%.2f | Buy order #%d (account #%d), sell order #%d (account #%d)%n",
+                    "SUCCESS: Trade #%s %s %d @ $%.2f | Buy order #%s (account #%s), sell order #%s (account #%s)%n",
                     trade.tradeId(), trade.symbol(), trade.quantity(), trade.price(),
                     trade.buyOrderId(), trade.buyerAccountId(),
                     trade.sellOrderId(), trade.sellerAccountId());
         }
     }
 
-    private void cancelOrder(String symbol, long orderId) {
+    private void cancelOrder(String symbol, UUID orderId) {
         Order order = orderService.cancelOrder(selectedAccountId, symbol, orderId);
 
         if (order == null) {
@@ -197,12 +201,12 @@ public class Executor {
         }
 
         double refund = order.side().equals(OrderSide.BUY) ? order.quantity() * order.price() : 0;
-        System.out.printf("SUCCESS: com.orderdomain.model.Order #%d CANCELLED. $%.2f refunded to Available Balance.%n",
+        System.out.printf("SUCCESS: com.orderdomain.model.Order #%s CANCELLED. $%.2f refunded to Available Balance.%n",
                 order.orderId(), refund);
     }
 
     private void accountStatus() {
-        Account account = orderService.account(selectedAccountId);
+        Account account = accountService.getAccountById(selectedAccountId);
         if (account == null) {
             System.out.println("ERROR: No account selected. Use SWITCH_ACCOUNT <accountId>.");
             return;
@@ -210,13 +214,13 @@ public class Executor {
 
         printBalance();
 
-        Map<Long, Order> orders = orderService.getOrders(account.getAccountId());
+        Map<UUID, Order> orders = account.getOrders();
 
         if (orders.isEmpty()) {
             System.out.println("No order on this account.");
         } else {
             for (Order order: orders.values()) {
-                System.out.printf("com.orderdomain.model.Order #%d [%s %d %s @ $%.2f] | Status: %s%n",
+                System.out.printf("com.orderdomain.model.Order #%s [%s %d %s @ $%.2f] | Status: %s%n",
                         order.orderId(), order.side(), order.quantity(),
                         order.symbol(), order.price(), order.status());
             }
@@ -238,7 +242,7 @@ public class Executor {
 
         for (Trade trade: trades) {
             System.out.printf(
-                    "SUCCESS: Trade #%d %s %d @ $%.2f | Buy order #%d (account #%d), sell order #%d (account #%d)%n",
+                    "SUCCESS: Trade #%s %s %d @ $%.2f | Buy order #%s (account #%s), sell order #%s (account #%s)%n",
                     trade.tradeId(), trade.symbol(), trade.quantity(), trade.price(),
                     trade.buyOrderId(), trade.buyerAccountId(),
                     trade.sellOrderId(), trade.sellerAccountId());
@@ -253,7 +257,7 @@ public class Executor {
 
         for (Trade trade : trades) {
             System.out.printf(
-                    "Trade #%d %s %d @ $%.2f | Buy order #%d (account #%d), sell order #%d (account #%d)%n",
+                    "Trade #%s %s %d @ $%.2f | Buy order #%s (account #%s), sell order #%s (account #%s)%n",
                     trade.tradeId(), trade.symbol(), trade.quantity(), trade.price(),
                     trade.buyOrderId(), trade.buyerAccountId(),
                     trade.sellOrderId(), trade.sellerAccountId());

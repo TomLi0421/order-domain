@@ -6,11 +6,13 @@ import com.orderdomain.service.OrderService;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
-public record GetAccountResponse(String holderName, long accountId, double cashBalance,
+public record GetAccountResponse(String holderName, UUID accountId, double cashBalance,
                                  double reservedBalance, List<Order> orders) {
-    public static GetAccountResponse toResponse(Account account, OrderService orderService) {
-        return new GetAccountResponse(account.getHolderName(), account.getAccountId(), orderService.getCashBalance(account.getAccountId()),
-                orderService.getReservedBalance(account.getAccountId()), new ArrayList<>(orderService.getOrders(account.getAccountId()).values()));
+
+    public static GetAccountResponse toResponse(Account account) {
+        return new GetAccountResponse(account.getHolderName(), account.getAccountId(), account.getCashBalance(),
+                account.getReservedBalance(), new ArrayList<>(account.getOrders().values()));
     }
 }

@@ -4,24 +4,28 @@ import com.orderdomain.enums.OrderSide;
 import com.orderdomain.enums.OrderStatus;
 
 import java.util.*;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.UUID;
 
 public class Account {
-    private final long accountId;
+    private UUID accountId;
     private final String holderName;
     private double cashBalance;
     private double reservedBalance;
     // Order Id -> Order
-    private final Map<Long, Order> orders = new HashMap<>();
-
-    private static final AtomicLong NEXT_ACCOUNT_ID = new AtomicLong(1000);
+    private final Map<UUID, Order> orders = new HashMap<>();
 
     public Account(String holderName) {
-        this.accountId = NEXT_ACCOUNT_ID.incrementAndGet();
         this.holderName = holderName;
     }
 
-    public long getAccountId() {
+    public Account(UUID accountId, String holderName, double cashBalance, double reservedBalance) {
+        this.accountId = accountId;
+        this.holderName = holderName;
+        this.cashBalance = cashBalance;
+        this.reservedBalance = reservedBalance;
+    }
+
+    public UUID getAccountId() {
         return accountId;
     }
 
@@ -37,7 +41,7 @@ public class Account {
         return reservedBalance;
     }
 
-    public Map<Long, Order> getOrders() {
+    public Map<UUID, Order> getOrders() {
         return Map.copyOf(orders);
     }
 
@@ -48,14 +52,12 @@ public class Account {
         return true;
     }
 
-    public boolean reserveFunds(double amount) {
-        if (amount < 0) return false;
-
-        if (amount > cashBalance) return false;
+    public void reserveFunds(double amount) {
+        if (amount < 0) return;
+        if (amount > cashBalance) return;
 
         cashBalance -= amount;
         reservedBalance += amount;
-        return true;
     }
 
     public void releaseFunds(double amount) {
@@ -77,25 +79,14 @@ public class Account {
         reservedBalance -= amount;
     }
 
-    public Order createOrder(String symbol, OrderSide side, int qty, double price) {
-        if (qty <= 0 || price <= 0) return null;
-
-        if (!side.equals(OrderSide.BUY) && !side.equals(OrderSide.SELL)) return null;
-
-        if (side.equals(OrderSide.BUY)) {
-            double totalCost = qty * price;
-            if (!reserveFunds(totalCost)) return null;
+    public void acceptOrder(Order order) {
+        if (order.side().equals(OrderSide.BUY)) {
+            reserveFunds(order.price() * order.quantity());
         }
-
-        Order order = new Order(accountId, symbol, side, qty, price, System.currentTimeMillis());
         orders.put(order.orderId(), order);
-        return order;
     }
 
     public void fillOrder(Order order, double settleAmount) {
-        orders.put(order.orderId(), new Order(order.orderId(), accountId, order.symbol(), order.side(),
-                order.quantity(), order.price(), OrderStatus.FILLED, System.currentTimeMillis()));
-
         if (order.side().equals(OrderSide.BUY)) {
             deductReserved(settleAmount);
 
@@ -108,23 +99,32 @@ public class Account {
         } else {
             cashBalance += settleAmount;
         }
+        Order filledOrder = order.status() == OrderStatus.FILLED
+                ? order
+                : new Order(order.orderId(), order.accountId(), order.symbol(), order.side(),
+                        order.quantity(), order.price(), OrderStatus.FILLED, order.createdAt());
+        orders.put(filledOrder.orderId(), filledOrder);
     }
 
-    public Order cancelOrder(long orderId) {
-        Order order = orders.get(orderId);
-        if (order == null || !order.status().equals(OrderStatus.PENDING)) return null;
-
-        orders.put(orderId, new Order(orderId, accountId, order.symbol(), order.side(),
-                order.quantity(), order.price(), OrderStatus.CANCELLED, System.currentTimeMillis()));
+    public void cancelOrder(Order order) {
+        orders.put(order.orderId(), order);
 
         if (order.side().equals(OrderSide.BUY)) {
             releaseFunds(order.quantity() * order.price());
         }
+    }
 
+    public Order findOrder(UUID orderId) {
         return orders.get(orderId);
     }
 
-    public Order findOrder(long orderId) {
-        return orders.get(orderId);
+    public static Account restore(UUID accountId, String holderName,
+                                  double cashBalance, double reservedBalance,
+                                  Collection<Order> ordersFromDb) {
+        Account account = new Account(accountId, holderName, cashBalance, reservedBalance);
+        for (Order order : ordersFromDb) {
+            account.orders.put(order.orderId(), order);
+        }
+        return account;
     }
 }
