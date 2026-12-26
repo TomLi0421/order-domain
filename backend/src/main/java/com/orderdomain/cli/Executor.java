@@ -175,10 +175,9 @@ public class Executor {
             return;
         }
 
-        // TODO: fix the reserve balance
         System.out.printf("SUCCESS: com.orderdomain.model.Order #%s Created [%s %d %s @ $%.2f] | Reserved: $%.2f%n",
                 placedOrder.order().orderId(), placedOrder.order().side(), placedOrder.order().quantity(),
-                placedOrder.order().symbol(), placedOrder.order().price(), 100);
+                placedOrder.order().symbol(), placedOrder.order().price(), accountService.getAccountById(placedOrder.order().accountId()).getReservedBalance());
 
         System.out.printf("SUCCESS: Order #%s enqueued on %s %s book @ $%.2f%n",
                 placedOrder.order().orderId(), placedOrder.order().symbol(),
@@ -215,9 +214,7 @@ public class Executor {
 
         printBalance();
 
-        // TODO: fix the account order
-//        Map<UUID, Order> orders = orderService.getOrders(account.getAccountId());
-        Map<UUID, Order> orders = new HashMap<>();
+        Map<UUID, Order> orders = account.getOrders();
 
         if (orders.isEmpty()) {
             System.out.println("No order on this account.");

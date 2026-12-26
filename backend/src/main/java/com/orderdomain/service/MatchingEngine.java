@@ -23,6 +23,7 @@ public class MatchingEngine {
     private final TradeDao tradeDao;
     private final OrderDao orderDao;
     private final TransactionTemplate transactionTemplate;
+    private final Map<UUID, Object> accountLockMap = new ConcurrentHashMap<>();
 
     public MatchingEngine(ApplicationEventPublisher eventPublisher, AccountService accountService, TradeService tradeService,
                           TradeDao tradeDao, OrderDao orderDao, TransactionTemplate transactionTemplate) {
@@ -56,6 +57,8 @@ public class MatchingEngine {
         Order bidOrder = orderMap.get(bidsQueue.peek());
         Order askOrder = orderMap.get(askQueue.peek());
 
+        if (bidOrder.accountId() == askOrder.accountId()) return null;
+
         // Only match with same qty
         if (bidOrder.quantity() == askOrder.quantity()) {
             // Match the order
@@ -69,31 +72,44 @@ public class MatchingEngine {
             String symbol = bidOrder.symbol();
             int qty = bidOrder.quantity();
 
-            Trade trade = transactionTemplate.execute(status -> {
-                Trade saved = tradeDao.addTrade(symbol, bidOrder.orderId(), askOrder.orderId(),
-                                bidOrder.accountId(), askOrder.accountId(), qty, settlePrice)
-                        .orElseThrow(() -> new IllegalStateException("trade insert failed"));
-                orderDao.fillOrder(buyerAccount.getAccountId(), bidOrder.orderId(), settleAmount,
-                                buyerAccount.getCashBalance(), buyerAccount.getReservedBalance())
-                        .orElseThrow(() -> new IllegalStateException("buyer fill failed"));
-                orderDao.fillOrder(sellerAccount.getAccountId(), askOrder.orderId(), settleAmount,
-                                sellerAccount.getCashBalance(), sellerAccount.getReservedBalance())
-                        .orElseThrow(() -> new IllegalStateException("seller fill failed"));
-                return saved;
-            });
+            Object buyerLock = accountLockMap.computeIfAbsent(buyerAccount.getAccountId(), k -> new Object());
+            Object sellerLock = accountLockMap.computeIfAbsent(sellerAccount.getAccountId(), k -> new Object());
+            int cmp = buyerAccount.getAccountId().compareTo(sellerAccount.getAccountId());
+            Object firstLock = cmp > 0 ? sellerLock : buyerLock;
+            Object secondLock = cmp > 0 ? buyerLock : sellerLock;
 
-            if (trade == null) return null;
+            synchronized (firstLock) {
+                synchronized (secondLock) {
+                    Trade trade = transactionTemplate.execute(status -> {
+                        Trade saved = tradeDao.addTrade(symbol, bidOrder.orderId(), askOrder.orderId(),
+                                        bidOrder.accountId(), askOrder.accountId(), qty, settlePrice)
+                                .orElseThrow(() -> new IllegalStateException("trade insert failed"));
+                        orderDao.fillOrder(buyerAccount.getAccountId(), bidOrder.orderId(), settleAmount,
+                                        buyerAccount.getCashBalance(), buyerAccount.getReservedBalance())
+                                .orElseThrow(() -> new IllegalStateException("buyer fill failed"));
+                        orderDao.fillOrder(sellerAccount.getAccountId(), askOrder.orderId(), settleAmount,
+                                        sellerAccount.getCashBalance(), sellerAccount.getReservedBalance())
+                                .orElseThrow(() -> new IllegalStateException("seller fill failed"));
+                        return saved;
+                    });
 
-            // Remove the order from the order book
-            orderBook.dequeueOrder(bidOrder);
-            orderBook.dequeueOrder(askOrder);
+                    if (trade == null) return null;
 
-            tradeService.addTrade(trade);
+                    // Remove the order from the order book
+                    orderBook.dequeueOrder(bidOrder);
+                    orderBook.dequeueOrder(askOrder);
 
-            eventPublisher.publishEvent(new TradeEvent(trade.tradeId(), trade.symbol(), trade.buyOrderId(),
-                    trade.sellOrderId(), trade.buyerAccountId(), trade.sellerAccountId(),
-                    trade.quantity(), trade.price(), trade.createdAt()));
-            return trade;
+                    tradeService.addTrade(trade);
+
+                    buyerAccount.fillOrder(bidOrder, settleAmount);
+                    sellerAccount.fillOrder(askOrder, settleAmount);
+
+                    eventPublisher.publishEvent(new TradeEvent(trade.tradeId(), trade.symbol(), trade.buyOrderId(),
+                            trade.sellOrderId(), trade.buyerAccountId(), trade.sellerAccountId(),
+                            trade.quantity(), trade.price(), trade.createdAt()));
+                    return trade;
+                }
+            }
         }
 
         return null;

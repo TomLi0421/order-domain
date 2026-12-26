@@ -20,7 +20,8 @@ public class TradeService {
 
     public List<Trade> getTrades() {
         if (!trades.isEmpty()) return trades;
-        return tradeDao.getAllTrades();
+        trades.addAll(tradeDao.getAllTrades());
+        return trades;
     }
 
     public List<Trade> getTradesBySymbol(String symbol) {
