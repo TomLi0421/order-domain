@@ -4,10 +4,7 @@ import com.orderdomain.enums.OrderSide;
 import com.orderdomain.model.Account;
 import com.orderdomain.model.Order;
 import com.orderdomain.model.Trade;
-import com.orderdomain.service.AccountService;
-import com.orderdomain.service.OrderBook;
-import com.orderdomain.service.OrderService;
-import com.orderdomain.service.PlacedOrder;
+import com.orderdomain.service.*;
 
 import java.util.HashMap;
 import java.util.List;
@@ -18,12 +15,14 @@ public class Executor {
 
     private final AccountService accountService;
     private final OrderService orderService;
+    private final TradeService tradeService;
     private UUID selectedAccountId;
 
-    public Executor(AccountService accountService, OrderService orderService ) {
+    public Executor(AccountService accountService, OrderService orderService, TradeService tradeService) {
         this.selectedAccountId = null;
         this.accountService = accountService;
         this.orderService = orderService;
+        this.tradeService = tradeService;
     }
 
     public void init() {
@@ -77,7 +76,7 @@ public class Executor {
                     showOrderbook(symbol);
                 }
                 case "TRADES" -> {
-                    List<Trade> trades = orderService.getAllTrades();
+                    List<Trade> trades = tradeService.getTrades();
                     printAllTrades(trades);
                 }
                 case "HELP" -> showCommandMenu();

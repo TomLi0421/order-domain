@@ -14,9 +14,11 @@ import com.orderdomain.model.Account;
 import com.orderdomain.service.AccountService;
 import com.orderdomain.service.MatchingEngine;
 import com.orderdomain.service.OrderService;
+import com.orderdomain.service.TradeService;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -45,10 +47,12 @@ public class Main {
             TradeDao tradeDao = new TradeDaoImpl(jdbcTemplate, new TradeRowMapper());
 
             AccountService accountService = new AccountService(accountDao);
+            TradeService tradeService = new TradeService(tradeDao);
             ApplicationEventPublisher events = event -> {};
-            MatchingEngine matchingEngine = new MatchingEngine(events, accountService, tradeDao, orderDao);
+            TransactionTemplate transactionTemplate = new TransactionTemplate();
+            MatchingEngine matchingEngine = new MatchingEngine(events, accountService, tradeService, tradeDao, orderDao, transactionTemplate);
             OrderService orderService = new OrderService(accountService, orderDao, matchingEngine, events);
-            Executor executor = new Executor(accountService, orderService);
+            Executor executor = new Executor(accountService, orderService, tradeService);
             executor.init();
 
             Scanner scanner = new Scanner(System.in);

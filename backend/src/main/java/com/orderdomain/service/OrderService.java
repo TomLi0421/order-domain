@@ -128,7 +128,7 @@ public class OrderService {
             List<Trade> produced = new ArrayList<>();
             Trade trade;
 
-            while ((trade = matchingEngine.match(orderBook, accountLockMap)) != null) {
+            while ((trade = matchingEngine.match(orderBook)) != null) {
                 produced.add(trade);
             }
 
@@ -144,16 +144,5 @@ public class OrderService {
             if (book == null) return new OrderBook(symbol);
             return book.snapshot();
         }
-    }
-
-    public List<Trade> getAllTrades() {
-        return matchingEngine.getTradesSnapshot();
-    }
-
-    public List<Trade> getAllTrades(String symbol) {
-        return matchingEngine.getTradesSnapshot()
-                .stream()
-                .filter(trade -> trade.symbol().equals(symbol))
-                .toList();
     }
 }

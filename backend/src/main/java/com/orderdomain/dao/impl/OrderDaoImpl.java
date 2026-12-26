@@ -120,6 +120,7 @@ public class OrderDaoImpl implements OrderDao {
                     OrderStatus.CANCELLED,
                     createdAt));
         } catch (EmptyResultDataAccessException e) {
+            System.out.println("Failed to cancel order: " + e);
             return Optional.empty();
         }
     }

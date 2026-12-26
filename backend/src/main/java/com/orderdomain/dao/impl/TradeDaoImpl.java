@@ -6,6 +6,7 @@ import com.orderdomain.model.Trade;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -30,5 +31,11 @@ public class TradeDaoImpl implements TradeDao {
         Trade trade = jdbcTemplate.queryForObject(tradeSql, tradeRowMapper,
                 symbol, buyOrderId, sellOrderId, buyerOrderId, sellerOrderId, qty, price);
         return Optional.ofNullable(trade);
+    }
+
+    @Override
+    public List<Trade> getAllTrades() {
+        String tradeSql = "SELECT * FROM trades";
+        return jdbcTemplate.query(tradeSql, tradeRowMapper);
     }
 }

@@ -28,9 +28,7 @@ public class BooksController {
         OrderBook orderBook = orderService.getOrderBook(symbol);
         OrderBookResponse response = new OrderBookResponse(symbol, new ArrayList<>(), new ArrayList<>());
 
-        if (orderBook == null) {
-            return ResponseEntity.ok(response);
-        }
+        if (orderBook == null) return ResponseEntity.ok(response);
 
         for (Map.Entry<Double, Queue<UUID>> level: orderBook.getBids().entrySet()) {
             HashMap<UUID, Integer> ordersAtPrice = new HashMap<>();

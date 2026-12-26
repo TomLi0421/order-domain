@@ -85,6 +85,7 @@ public class AccountDaoImpl implements AccountDao {
                     account.getReservedBalance(),
                     orders));
         } catch (EmptyResultDataAccessException e) {
+            System.out.println("Failed to get account by id: " + e);
             return Optional.empty();
         }
     }
@@ -103,6 +104,7 @@ public class AccountDaoImpl implements AccountDao {
 
             return Optional.ofNullable(createdAccount);
         } catch (EmptyResultDataAccessException e) {
+            System.out.println("Failed to create account: " + e);
             return Optional.empty();
         }
 

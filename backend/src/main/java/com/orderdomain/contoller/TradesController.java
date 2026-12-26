@@ -1,7 +1,7 @@
 package com.orderdomain.contoller;
 
 import com.orderdomain.model.Trade;
-import com.orderdomain.service.OrderService;
+import com.orderdomain.service.TradeService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,19 +14,19 @@ import java.util.List;
 @RequestMapping("/api/v1/trades")
 public class TradesController {
 
-    private final OrderService orderService;
+    private final TradeService tradeService;
 
-    public TradesController(OrderService orderService) {
-        this.orderService = orderService;
+    public TradesController(TradeService tradeService) {
+        this.tradeService = tradeService;
     }
 
     @GetMapping("")
     public ResponseEntity<List<Trade>> getAllTrades() {
-        return ResponseEntity.ok(orderService.getAllTrades());
+        return ResponseEntity.ok(tradeService.getTrades());
     }
 
     @GetMapping("/{symbol}")
     public ResponseEntity<List<Trade>> getAllTradesBySymbol(@PathVariable String symbol) {
-        return ResponseEntity.ok(orderService.getAllTrades(symbol));
+        return ResponseEntity.ok(tradeService.getTradesBySymbol(symbol));
     }
 }

@@ -8,35 +8,38 @@ import com.orderdomain.model.Order;
 import com.orderdomain.model.Trade;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 @Component
 public class MatchingEngine {
 
     private final ApplicationEventPublisher eventPublisher;
-    private final List<Trade> trades = new CopyOnWriteArrayList<>();
     private final Map<UUID, Order> orderMap; // orderId -> order
     private final AccountService accountService;
+    private final TradeService tradeService;
     private final TradeDao tradeDao;
     private final OrderDao orderDao;
+    private final TransactionTemplate transactionTemplate;
 
-    public MatchingEngine(ApplicationEventPublisher eventPublisher, AccountService accountService,
-                          TradeDao tradeDao, OrderDao orderDao) {
+    public MatchingEngine(ApplicationEventPublisher eventPublisher, AccountService accountService, TradeService tradeService,
+                          TradeDao tradeDao, OrderDao orderDao, TransactionTemplate transactionTemplate) {
         this.orderMap = new ConcurrentHashMap<>();
         this.eventPublisher = eventPublisher;
         this.accountService = accountService;
+        this.tradeService = tradeService;
         this.tradeDao = tradeDao;
         this.orderDao = orderDao;
+        this.transactionTemplate = transactionTemplate;
     }
 
     public Map<UUID, Order> getOrderMap() {
         return orderMap;
     }
 
-    public Trade match(OrderBook orderBook, Map<UUID, Object> accountLockMap) {
+    public Trade match(OrderBook orderBook) {
         if (orderBook.getBids().isEmpty() || orderBook.getAsks().isEmpty()) return null;
 
         double bid = orderBook.getBids().firstKey();
@@ -66,8 +69,18 @@ public class MatchingEngine {
             String symbol = bidOrder.symbol();
             int qty = bidOrder.quantity();
 
-            Trade trade = tradeDao.addTrade(symbol, bidOrder.orderId(), askOrder.orderId(), bidOrder.accountId(),
-                    askOrder.accountId(), qty, settlePrice).orElse(null);
+            Trade trade = transactionTemplate.execute(status -> {
+                Trade saved = tradeDao.addTrade(symbol, bidOrder.orderId(), askOrder.orderId(),
+                                bidOrder.accountId(), askOrder.accountId(), qty, settlePrice)
+                        .orElseThrow(() -> new IllegalStateException("trade insert failed"));
+                orderDao.fillOrder(buyerAccount.getAccountId(), bidOrder.orderId(), settleAmount,
+                                buyerAccount.getCashBalance(), buyerAccount.getReservedBalance())
+                        .orElseThrow(() -> new IllegalStateException("buyer fill failed"));
+                orderDao.fillOrder(sellerAccount.getAccountId(), askOrder.orderId(), settleAmount,
+                                sellerAccount.getCashBalance(), sellerAccount.getReservedBalance())
+                        .orElseThrow(() -> new IllegalStateException("seller fill failed"));
+                return saved;
+            });
 
             if (trade == null) return null;
 
@@ -75,27 +88,7 @@ public class MatchingEngine {
             orderBook.dequeueOrder(bidOrder);
             orderBook.dequeueOrder(askOrder);
 
-            trades.add(trade);
-
-            Object buyerAccountLock = accountLockMap.computeIfAbsent(buyerAccount.getAccountId(), k -> new Object());
-            Object sellerAccountLock = accountLockMap.computeIfAbsent(sellerAccount.getAccountId(), k -> new Object());
-
-            // Using the smaller accountId lock first, to make other method in this sequence to avoid deadlock
-            int accountIdCmp = buyerAccount.getAccountId().compareTo(sellerAccount.getAccountId());
-            Object firstLock = accountIdCmp > 0 ? sellerAccountLock : buyerAccountLock;
-            Object secondLock = accountIdCmp > 0 ? buyerAccountLock : sellerAccountLock;
-
-            synchronized (firstLock) {
-                synchronized (secondLock) {
-                    orderDao.fillOrder(buyerAccount.getAccountId(), bidOrder.orderId(), settleAmount,
-                            buyerAccount.getCashBalance(), buyerAccount.getReservedBalance());
-                    buyerAccount.fillOrder(bidOrder, settleAmount);
-
-                    orderDao.fillOrder(sellerAccount.getAccountId(), askOrder.orderId(), settleAmount,
-                            sellerAccount.getCashBalance(), sellerAccount.getReservedBalance());
-                    sellerAccount.fillOrder(askOrder, settleAmount);
-                }
-            }
+            tradeService.addTrade(trade);
 
             eventPublisher.publishEvent(new TradeEvent(trade.tradeId(), trade.symbol(), trade.buyOrderId(),
                     trade.sellOrderId(), trade.buyerAccountId(), trade.sellerAccountId(),
@@ -104,9 +97,5 @@ public class MatchingEngine {
         }
 
         return null;
-    }
-
-    public List<Trade> getTradesSnapshot() {
-        return List.copyOf(trades);
     }
 }
