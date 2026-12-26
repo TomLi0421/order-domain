@@ -39,7 +39,7 @@ public class MatchingEngine {
         return orderMap;
     }
 
-    public Trade match(OrderBook orderBook, Map<UUID, Object> accountLockMap) {
+    public Trade match(OrderBook orderBook) {
         if (orderBook.getBids().isEmpty() || orderBook.getAsks().isEmpty()) return null;
 
         double bid = orderBook.getBids().firstKey();
@@ -71,8 +71,8 @@ public class MatchingEngine {
             String symbol = bidOrder.symbol();
             int qty = bidOrder.quantity();
 
-            Object buyerLock = accountLockMap.computeIfAbsent(buyerAccount.getAccountId(), k -> new Object());
-            Object sellerLock = accountLockMap.computeIfAbsent(sellerAccount.getAccountId(), k -> new Object());
+            Object buyerLock = accountService.accountLock(buyerAccount.getAccountId());
+            Object sellerLock = accountService.accountLock(sellerAccount.getAccountId());
             int cmp = buyerAccount.getAccountId().compareTo(sellerAccount.getAccountId());
             Object firstLock = cmp > 0 ? sellerLock : buyerLock;
             Object secondLock = cmp > 0 ? buyerLock : sellerLock;

@@ -26,7 +26,6 @@ public class OrderService {
     private final Map<String, OrderBook> orderBookMap; // Symbol -> OrderBook
     private final MatchingEngine matchingEngine;
     private final Map<String, Object> symbolLockMap = new ConcurrentHashMap<>();
-    private final Map<UUID, Object> accountLockMap = new ConcurrentHashMap<>();
 
     public OrderService(AccountService accountService, OrderDao orderDao, MatchingEngine matchingEngine,
                         ApplicationEventPublisher eventPublisher) {
@@ -40,7 +39,7 @@ public class OrderService {
     public PlacedOrder createOrder(UUID accountId, String symbol, OrderSide side, int qty, double price) {
         // Avoid one symbol creating order blocking another symbol
         Object symbolLock = symbolLockMap.computeIfAbsent(symbol, k -> new Object());
-        Object accountLock = accountLockMap.computeIfAbsent(accountId, k -> new Object());
+        Object accountLock = accountService.accountLock(accountId);
 
         synchronized(symbolLock) {
             Account account = accountService.getAccountById(accountId);
@@ -85,8 +84,7 @@ public class OrderService {
 
     public Order cancelOrder(UUID accountId, String symbol, UUID orderId) {
         Object symbolLock = symbolLockMap.computeIfAbsent(symbol, k -> new Object());
-        Object accountLock = accountLockMap.computeIfAbsent(accountId, k -> new Object());
-
+        Object accountLock = accountService.accountLock(accountId);
         synchronized (symbolLock) {
             Account account = accountService.getAccountById(accountId);
             if (account == null) return null;
@@ -128,7 +126,7 @@ public class OrderService {
             List<Trade> produced = new ArrayList<>();
             Trade trade;
 
-            while ((trade = matchingEngine.match(orderBook, accountLockMap)) != null) {
+            while ((trade = matchingEngine.match(orderBook)) != null) {
                 produced.add(trade);
             }
 

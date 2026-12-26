@@ -14,9 +14,17 @@ public class AccountService {
 
     private final AccountDao accountDao;
     private final Map<UUID, Account> accountMap = new ConcurrentHashMap<>();
+    private final Map<UUID, Object> accountLockMap = new ConcurrentHashMap<>();
 
     public AccountService(AccountDao accountDao) {
         this.accountDao = accountDao;
+    }
+
+    public Object accountLock(UUID accountId) {
+        return accountLockMap.computeIfAbsent(accountId, k -> new Object());
+    }
+    public Map<UUID, Object> getAccountLockMap() {
+        return accountLockMap;
     }
 
     public List<Account> getAllAccount() {
@@ -37,8 +45,12 @@ public class AccountService {
     }
 
     public Boolean deposit(UUID accountId, double amount) {
-        Account account = getAccountById(accountId);
-        if (account == null || !account.deposit(amount)) return false;
-        return accountDao.updateBalance(account);
+        if (accountId == null) return false;
+        Object accountLock = accountLock(accountId);
+        synchronized (accountLock) {
+            Account account = getAccountById(accountId);
+            if (account == null || !account.deposit(amount)) return false;
+            return accountDao.updateBalance(account);
+        }
     }
 }
