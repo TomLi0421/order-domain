@@ -128,7 +128,7 @@ public class OrderService {
             List<Trade> produced = new ArrayList<>();
             Trade trade;
 
-            while ((trade = matchingEngine.match(orderBook)) != null) {
+            while ((trade = matchingEngine.match(orderBook, accountLockMap)) != null) {
                 produced.add(trade);
             }
 

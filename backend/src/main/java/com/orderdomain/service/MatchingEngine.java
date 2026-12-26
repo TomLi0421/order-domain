@@ -23,7 +23,6 @@ public class MatchingEngine {
     private final TradeDao tradeDao;
     private final OrderDao orderDao;
     private final TransactionTemplate transactionTemplate;
-    private final Map<UUID, Object> accountLockMap = new ConcurrentHashMap<>();
 
     public MatchingEngine(ApplicationEventPublisher eventPublisher, AccountService accountService, TradeService tradeService,
                           TradeDao tradeDao, OrderDao orderDao, TransactionTemplate transactionTemplate) {
@@ -40,7 +39,7 @@ public class MatchingEngine {
         return orderMap;
     }
 
-    public Trade match(OrderBook orderBook) {
+    public Trade match(OrderBook orderBook, Map<UUID, Object> accountLockMap) {
         if (orderBook.getBids().isEmpty() || orderBook.getAsks().isEmpty()) return null;
 
         double bid = orderBook.getBids().firstKey();
@@ -57,7 +56,7 @@ public class MatchingEngine {
         Order bidOrder = orderMap.get(bidsQueue.peek());
         Order askOrder = orderMap.get(askQueue.peek());
 
-        if (bidOrder.accountId() == askOrder.accountId()) return null;
+        if (bidOrder.accountId().equals(askOrder.accountId())) return null;
 
         // Only match with same qty
         if (bidOrder.quantity() == askOrder.quantity()) {

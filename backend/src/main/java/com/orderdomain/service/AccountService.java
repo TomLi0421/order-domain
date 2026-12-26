@@ -24,6 +24,7 @@ public class AccountService {
     }
 
     public Account getAccountById(UUID accountId) {
+        if (accountId == null) return null;
         return accountMap.computeIfAbsent(accountId, id -> accountDao.get(id).orElse(null));
     }
 

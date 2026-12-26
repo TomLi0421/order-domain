@@ -10,20 +10,21 @@ import com.orderdomain.dao.impl.TradeDaoImpl;
 import com.orderdomain.dao.mapper.AccountRowMapper;
 import com.orderdomain.dao.mapper.OrderRowMapper;
 import com.orderdomain.dao.mapper.TradeRowMapper;
-import com.orderdomain.model.Account;
 import com.orderdomain.service.AccountService;
 import com.orderdomain.service.MatchingEngine;
 import com.orderdomain.service.OrderService;
 import com.orderdomain.service.TradeService;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.core.env.PropertiesPropertySource;
+import org.springframework.core.env.StandardEnvironment;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Properties;
 import java.util.Scanner;
 
@@ -33,7 +34,13 @@ public class Main {
         Properties props = new Properties();
         try (InputStream in = Main.class.getClassLoader()
                 .getResourceAsStream("application.properties")) {
+            if (in == null) {
+                throw new IllegalStateException("application.properties not found on classpath");
+            }
             props.load(in);
+
+            StandardEnvironment env = new StandardEnvironment();
+            env.getPropertySources().addLast(new PropertiesPropertySource("app", props));
 
             DriverManagerDataSource dataSource = new DriverManagerDataSource();
             dataSource.setUrl(props.getProperty("spring.datasource.url"));
@@ -49,7 +56,8 @@ public class Main {
             AccountService accountService = new AccountService(accountDao);
             TradeService tradeService = new TradeService(tradeDao);
             ApplicationEventPublisher events = event -> {};
-            TransactionTemplate transactionTemplate = new TransactionTemplate();
+            PlatformTransactionManager txManager = new DataSourceTransactionManager(dataSource);
+            TransactionTemplate transactionTemplate = new TransactionTemplate(txManager);
             MatchingEngine matchingEngine = new MatchingEngine(events, accountService, tradeService, tradeDao, orderDao, transactionTemplate);
             OrderService orderService = new OrderService(accountService, orderDao, matchingEngine, events);
             Executor executor = new Executor(accountService, orderService, tradeService);
