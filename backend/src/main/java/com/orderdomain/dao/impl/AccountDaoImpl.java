@@ -111,13 +111,12 @@ public class AccountDaoImpl implements AccountDao {
     }
 
     @Override
-    public boolean updateBalance(Account account) {
-        String sql = "UPDATE accounts SET cash_balance = ?, reserved_balance = ? WHERE account_id = ?";
+    public boolean updateBalance(UUID accountId, double balance) {
+        String sql = "UPDATE accounts SET cash_balance = ? WHERE account_id = ?";
         int rowsAffected = jdbcTemplate.update(
                 sql,
-                account.getCashBalance(),
-                account.getReservedBalance(),
-                account.getAccountId());
+                balance,
+                accountId);
         return rowsAffected > 0;
     }
 }

@@ -12,5 +12,5 @@ public interface AccountDao {
     List<Account> getAllAccounts();
     Optional<Account> get(UUID id);
     Optional<Account> create(Account account);
-    boolean updateBalance(Account account);
+    boolean updateBalance(UUID accountId, double balance);
 }

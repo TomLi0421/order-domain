@@ -127,6 +127,7 @@ public class OrderService {
             Trade trade;
 
             while ((trade = matchingEngine.match(orderBook)) != null) {
+
                 produced.add(trade);
             }
 

@@ -63,7 +63,6 @@ public class Account {
     public void releaseFunds(double amount) {
         if (amount < 0) return;
 
-
         if (amount > reservedBalance) return;
 
         reservedBalance -= amount;

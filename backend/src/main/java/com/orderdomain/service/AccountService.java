@@ -49,8 +49,10 @@ public class AccountService {
         Object accountLock = accountLock(accountId);
         synchronized (accountLock) {
             Account account = getAccountById(accountId);
-            if (account == null || !account.deposit(amount)) return false;
-            return accountDao.updateBalance(account);
+            if (account == null) return false;
+            double newBalance = account.getCashBalance() + amount;
+            if (!accountDao.updateBalance(account.getAccountId(), newBalance)) return false;
+            return account.deposit(amount);
         }
     }
 }
