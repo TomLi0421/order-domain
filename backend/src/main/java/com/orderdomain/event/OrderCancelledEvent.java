@@ -1,3 +1,5 @@
 package com.orderdomain.event;
 
-public record OrderCancelledEvent(long orderId, long accountId) {}
+import java.util.UUID;
+
+public record OrderCancelledEvent(UUID orderId, UUID accountId) {}

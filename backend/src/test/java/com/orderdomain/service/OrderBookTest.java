@@ -1,17 +1,22 @@
 package com.orderdomain.service;
 
 import com.orderdomain.enums.OrderSide;
+import com.orderdomain.enums.OrderStatus;
 import com.orderdomain.model.Order;
 import org.junit.jupiter.api.Test;
 
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Queue;
 import java.util.TreeMap;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class OrderBookTest {
+
+    private static final UUID ACCOUNT_ID = UUID.randomUUID();
 
     @Test
     void emptyOrderBook() {
@@ -24,14 +29,13 @@ class OrderBookTest {
     @Test
     void addBidOrderToBook() {
         OrderBook orderBook = new OrderBook("VOO");
-        Order order = new Order(1001, "VOO", OrderSide.BUY,
-                10, 300, System.currentTimeMillis());
+        Order order = new Order(UUID.randomUUID(), ACCOUNT_ID, "VOO", OrderSide.BUY, 10, 300, OrderStatus.PENDING, OffsetDateTime.now());
 
         orderBook.enqueueOrder(order);
 
-        TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
-        TreeMap<Double, Queue<Long>> askOrders = orderBook.getAsks();
-        Queue<Long> bidQueue = bidOrders.get(order.price());
+        TreeMap<Double, Queue<UUID>> bidOrders = orderBook.getBids();
+        TreeMap<Double, Queue<UUID>> askOrders = orderBook.getAsks();
+        Queue<UUID> bidQueue = bidOrders.get(order.price());
         assertEquals(300, bidOrders.ceilingKey(order.price()));
         assertTrue(bidQueue.contains(order.orderId()));
         assertTrue(askOrders.isEmpty());
@@ -40,14 +44,13 @@ class OrderBookTest {
     @Test
     void addAskOrderToBook() {
         OrderBook orderBook = new OrderBook("VOO");
-        Order order = new Order(1001, "VOO", OrderSide.SELL,
-                5, 350, System.currentTimeMillis());
+        Order order = new Order(UUID.randomUUID(), ACCOUNT_ID, "VOO", OrderSide.SELL, 5, 350, OrderStatus.PENDING, OffsetDateTime.now());
 
         orderBook.enqueueOrder(order);
 
-        TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
-        TreeMap<Double, Queue<Long>> askOrders = orderBook.getAsks();
-        Queue<Long> askQueue = askOrders.get(order.price());
+        TreeMap<Double, Queue<UUID>> bidOrders = orderBook.getBids();
+        TreeMap<Double, Queue<UUID>> askOrders = orderBook.getAsks();
+        Queue<UUID> askQueue = askOrders.get(order.price());
         assertEquals(350, askOrders.ceilingKey(order.price()));
         assertTrue(askQueue.contains(order.orderId()));
         assertTrue(bidOrders.isEmpty());
@@ -58,18 +61,15 @@ class OrderBookTest {
         OrderBook orderBook = new OrderBook("VOO");
         double bidPrice = 300;
 
-        Order firstOrder = new Order(1001, "VOO", OrderSide.BUY,
-                5, bidPrice, System.currentTimeMillis());
-        Order secondOrder = new Order(1001, "VOO", OrderSide.BUY,
-                10, bidPrice, System.currentTimeMillis());
-        Order thirdOrder = new Order(1001, "VOO", OrderSide.BUY,
-                15, bidPrice, System.currentTimeMillis());
+        Order firstOrder = new Order(UUID.randomUUID(), ACCOUNT_ID, "VOO", OrderSide.BUY, 5, bidPrice, OrderStatus.PENDING, OffsetDateTime.now());
+        Order secondOrder = new Order(UUID.randomUUID(), ACCOUNT_ID, "VOO", OrderSide.BUY, 10, bidPrice, OrderStatus.PENDING, OffsetDateTime.now());
+        Order thirdOrder = new Order(UUID.randomUUID(), ACCOUNT_ID, "VOO", OrderSide.BUY, 15, bidPrice, OrderStatus.PENDING, OffsetDateTime.now());
 
         orderBook.enqueueOrder(firstOrder);
         orderBook.enqueueOrder(secondOrder);
         orderBook.enqueueOrder(thirdOrder);
 
-        List<Long> ids = new ArrayList<>(orderBook.getBids().get(bidPrice));
+        List<UUID> ids = new ArrayList<>(orderBook.getBids().get(bidPrice));
 
         assertEquals(List.of(firstOrder.orderId(), secondOrder.orderId(), thirdOrder.orderId()), ids);
     }
@@ -78,18 +78,15 @@ class OrderBookTest {
     void addDifferentPriceBidOrdersToBook() {
         OrderBook orderBook = new OrderBook("VOO");
 
-        Order firstOrder = new Order(1001, "VOO", OrderSide.BUY,
-                5, 1000, System.currentTimeMillis());
-        Order secondOrder = new Order(1001, "VOO", OrderSide.BUY,
-                10, 200, System.currentTimeMillis());
-        Order thirdOrder = new Order(1001, "VOO", OrderSide.BUY,
-                15, 500, System.currentTimeMillis());
+        Order firstOrder = new Order(UUID.randomUUID(), ACCOUNT_ID, "VOO", OrderSide.BUY, 5, 1000, OrderStatus.PENDING, OffsetDateTime.now());
+        Order secondOrder = new Order(UUID.randomUUID(), ACCOUNT_ID, "VOO", OrderSide.BUY, 10, 200, OrderStatus.PENDING, OffsetDateTime.now());
+        Order thirdOrder = new Order(UUID.randomUUID(), ACCOUNT_ID, "VOO", OrderSide.BUY, 15, 500, OrderStatus.PENDING, OffsetDateTime.now());
 
         orderBook.enqueueOrder(firstOrder);
         orderBook.enqueueOrder(secondOrder);
         orderBook.enqueueOrder(thirdOrder);
 
-        TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
+        TreeMap<Double, Queue<UUID>> bidOrders = orderBook.getBids();
 
         assertEquals(1000, bidOrders.firstKey());
         assertEquals(200, bidOrders.lastKey());
@@ -99,18 +96,15 @@ class OrderBookTest {
     void addDifferentPriceAskOrdersToBook() {
         OrderBook orderBook = new OrderBook("VOO");
 
-        Order firstOrder = new Order(1001, "VOO", OrderSide.SELL,
-                5, 1000, System.currentTimeMillis());
-        Order secondOrder = new Order(1001, "VOO", OrderSide.SELL,
-                10, 200, System.currentTimeMillis());
-        Order thirdOrder = new Order(1001, "VOO", OrderSide.SELL,
-                15, 500, System.currentTimeMillis());
+        Order firstOrder = new Order(UUID.randomUUID(), ACCOUNT_ID, "VOO", OrderSide.SELL, 5, 1000, OrderStatus.PENDING, OffsetDateTime.now());
+        Order secondOrder = new Order(UUID.randomUUID(), ACCOUNT_ID, "VOO", OrderSide.SELL, 10, 200, OrderStatus.PENDING, OffsetDateTime.now());
+        Order thirdOrder = new Order(UUID.randomUUID(), ACCOUNT_ID, "VOO", OrderSide.SELL, 15, 500, OrderStatus.PENDING, OffsetDateTime.now());
 
         orderBook.enqueueOrder(firstOrder);
         orderBook.enqueueOrder(secondOrder);
         orderBook.enqueueOrder(thirdOrder);
 
-        TreeMap<Double, Queue<Long>> askOrders = orderBook.getAsks();
+        TreeMap<Double, Queue<UUID>> askOrders = orderBook.getAsks();
 
         assertEquals(200, askOrders.firstKey());
         assertEquals(1000, askOrders.lastKey());
@@ -121,12 +115,9 @@ class OrderBookTest {
         OrderBook orderBook = new OrderBook("VOO");
         double bidPrice = 300;
 
-        Order firstOrder = new Order(1001, "VOO", OrderSide.BUY,
-                5, bidPrice, System.currentTimeMillis());
-        Order secondOrder = new Order(1001, "VOO", OrderSide.BUY,
-                10, bidPrice, System.currentTimeMillis());
-        Order thirdOrder = new Order(1001, "VOO", OrderSide.BUY,
-                15, bidPrice, System.currentTimeMillis());
+        Order firstOrder = new Order(UUID.randomUUID(), ACCOUNT_ID, "VOO", OrderSide.BUY, 5, bidPrice, OrderStatus.PENDING, OffsetDateTime.now());
+        Order secondOrder = new Order(UUID.randomUUID(), ACCOUNT_ID, "VOO", OrderSide.BUY, 10, bidPrice, OrderStatus.PENDING, OffsetDateTime.now());
+        Order thirdOrder = new Order(UUID.randomUUID(), ACCOUNT_ID, "VOO", OrderSide.BUY, 15, bidPrice, OrderStatus.PENDING, OffsetDateTime.now());
 
         orderBook.enqueueOrder(firstOrder);
         orderBook.enqueueOrder(secondOrder);
@@ -134,10 +125,10 @@ class OrderBookTest {
 
         assertTrue(orderBook.dequeueOrder(secondOrder));
 
-        TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
+        TreeMap<Double, Queue<UUID>> bidOrders = orderBook.getBids();
         assertTrue(bidOrders.containsKey(bidPrice));
 
-        List<Long> ids = new ArrayList<>(bidOrders.get(bidPrice));
+        List<UUID> ids = new ArrayList<>(bidOrders.get(bidPrice));
         assertEquals(List.of(firstOrder.orderId(), thirdOrder.orderId()), ids);
         assertFalse(ids.contains(secondOrder.orderId()));
     }
@@ -145,8 +136,7 @@ class OrderBookTest {
     @Test
     void cancelAskOrders() {
         OrderBook orderBook = new OrderBook("VOO");
-        Order order = new Order(1001, "VOO", OrderSide.SELL,
-                5, 1000, System.currentTimeMillis());
+        Order order = new Order(UUID.randomUUID(), ACCOUNT_ID, "VOO", OrderSide.SELL, 5, 1000, OrderStatus.PENDING, OffsetDateTime.now());
 
         orderBook.enqueueOrder(order);
         assertTrue(orderBook.dequeueOrder(order));
@@ -157,8 +147,7 @@ class OrderBookTest {
     @Test
     void cancelSameOrders() {
         OrderBook orderBook = new OrderBook("VOO");
-        Order order = new Order(1001, "VOO", OrderSide.BUY,
-                5, 300, System.currentTimeMillis());
+        Order order = new Order(UUID.randomUUID(), ACCOUNT_ID, "VOO", OrderSide.BUY, 5, 300, OrderStatus.PENDING, OffsetDateTime.now());
 
         orderBook.enqueueOrder(order);
 
@@ -174,13 +163,12 @@ class OrderBookTest {
     @Test
     void cancelNotExistingBidOrder() {
         OrderBook orderBook = new OrderBook("VOO");
-        Order order = new Order(1001, "VOO", OrderSide.BUY,
-                5, 1000, System.currentTimeMillis());
+        Order order = new Order(UUID.randomUUID(), ACCOUNT_ID, "VOO", OrderSide.BUY, 5, 1000, OrderStatus.PENDING, OffsetDateTime.now());
 
         orderBook.dequeueOrder(order);
 
-        TreeMap<Double, Queue<Long>> bidOrders = orderBook.getBids();
-        TreeMap<Double, Queue<Long>> askOrders = orderBook.getAsks();
+        TreeMap<Double, Queue<UUID>> bidOrders = orderBook.getBids();
+        TreeMap<Double, Queue<UUID>> askOrders = orderBook.getAsks();
 
         assertTrue(bidOrders.isEmpty());
         assertTrue(askOrders.isEmpty());

@@ -1,5 +1,8 @@
 package com.orderdomain.event;
 
-public record TradeEvent(long tradeId, String symbol, long buyOrderId, long sellOrderId,
-                         long buyerAccountId, long sellerAccountId, int quantity,
-                         double price, long timestamp) {}
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
+public record TradeEvent(UUID tradeId, String symbol, UUID buyOrderId, UUID sellOrderId,
+                         UUID buyerAccountId, UUID sellerAccountId, int quantity,
+                         double price, OffsetDateTime createdAt) {}
