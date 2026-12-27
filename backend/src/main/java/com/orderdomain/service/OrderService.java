@@ -37,6 +37,7 @@ public class OrderService {
     }
 
     public PlacedOrder createOrder(UUID accountId, String symbol, OrderSide side, int qty, double price) {
+        if (qty <= 0 || price <= 0) return new PlacedOrder(List.of(), null);
         // Avoid one symbol creating order blocking another symbol
         Object symbolLock = symbolLockMap.computeIfAbsent(symbol, k -> new Object());
         Object accountLock = accountService.accountLock(accountId);
