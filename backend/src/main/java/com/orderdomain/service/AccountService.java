@@ -45,7 +45,7 @@ public class AccountService {
     }
 
     public Boolean deposit(UUID accountId, double amount) {
-        if (accountId == null || amount < 0) return false;
+        if (accountId == null || amount <= 0) return false;
         Object accountLock = accountLock(accountId);
         synchronized (accountLock) {
             Account account = getAccountById(accountId);
