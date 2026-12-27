@@ -1,6 +1,7 @@
 package com.orderdomain;
 
 import com.orderdomain.cli.Executor;
+import com.orderdomain.config.DataLoader;
 import com.orderdomain.dao.AccountDao;
 import com.orderdomain.dao.OrderDao;
 import com.orderdomain.dao.TradeDao;
@@ -43,10 +44,10 @@ public class Main {
             env.getPropertySources().addLast(new PropertiesPropertySource("app", props));
 
             DriverManagerDataSource dataSource = new DriverManagerDataSource();
-            dataSource.setUrl(props.getProperty("spring.datasource.url"));
-            dataSource.setUsername(props.getProperty("spring.datasource.username"));
-            dataSource.setPassword(props.getProperty("spring.datasource.password"));
-            dataSource.setDriverClassName(props.getProperty("spring.datasource.driver-class-name"));
+            dataSource.setUrl(env.getProperty("spring.datasource.url"));
+            dataSource.setUsername(env.getProperty("spring.datasource.username"));
+            dataSource.setPassword(env.getProperty("spring.datasource.password"));
+            dataSource.setDriverClassName(env.getProperty("spring.datasource.driver-class-name"));
 
             JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
             AccountDao accountDao = new AccountDaoImpl(jdbcTemplate, new AccountRowMapper(), new OrderRowMapper());
@@ -55,6 +56,7 @@ public class Main {
 
             AccountService accountService = new AccountService(accountDao);
             TradeService tradeService = new TradeService(tradeDao);
+            new DataLoader(tradeService).run();
             ApplicationEventPublisher events = event -> {};
             PlatformTransactionManager txManager = new DataSourceTransactionManager(dataSource);
             TransactionTemplate transactionTemplate = new TransactionTemplate(txManager);
@@ -71,6 +73,8 @@ public class Main {
                 exit = executor.dispatchCommand(line);
             }
         } catch (IOException e) {
+            throw new RuntimeException(e);
+        } catch (Exception e) {
             throw new RuntimeException(e);
         }
     }

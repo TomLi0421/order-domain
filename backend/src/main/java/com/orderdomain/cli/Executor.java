@@ -141,7 +141,7 @@ public class Executor {
     }
 
     private void switchAccount(UUID accountId) {
-        Account account = accountService.getAccountById(selectedAccountId);
+        Account account = accountService.getAccountById(accountId);
         if (account == null) {
             System.out.println("ERROR: Account id not exist.");
             return;

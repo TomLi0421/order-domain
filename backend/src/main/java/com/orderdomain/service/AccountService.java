@@ -23,9 +23,6 @@ public class AccountService {
     public Object accountLock(UUID accountId) {
         return accountLockMap.computeIfAbsent(accountId, k -> new Object());
     }
-    public Map<UUID, Object> getAccountLockMap() {
-        return accountLockMap;
-    }
 
     public List<Account> getAllAccount() {
         return accountDao.getAllAccounts();

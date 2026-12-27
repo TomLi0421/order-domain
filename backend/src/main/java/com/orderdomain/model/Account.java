@@ -46,6 +46,7 @@ public class Account {
     }
 
     public boolean deposit(double amount) {
+        if (amount <= 0) return false;
         cashBalance += amount;
         return true;
     }
